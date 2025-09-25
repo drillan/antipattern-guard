@@ -6,7 +6,7 @@ TDD原則（C010）に基づく例外クラスの完全カバレッジテスト
 from __future__ import annotations
 
 import traceback
-from typing import Any, Type
+from typing import Any
 
 import pytest
 from hypothesis import given, strategies as st
@@ -20,7 +20,6 @@ from antipattern_guard.core.exceptions import (
     InitializationError,
     ValidationError,
 )
-from tests.utils.assertions import assertions
 
 
 class TestAntipatternGuardError:
@@ -65,7 +64,7 @@ class TestAntipatternGuardError:
         """トレースバック保持のテスト"""
         try:
             raise AntipatternGuardError("Test error")
-        except AntipatternGuardError as e:
+        except AntipatternGuardError:
             tb = traceback.format_exc()
             assert "AntipatternGuardError: Test error" in tb
             assert "test_traceback_preservation" in tb
@@ -184,9 +183,7 @@ class TestInitializationError:
 
     def test_with_suggestions(self):
         """提案付きエラーのテスト"""
-        error = InitializationError(
-            "Already initialized. Use --force to reinitialize"
-        )
+        error = InitializationError("Already initialized. Use --force to reinitialize")
         assert "Use --force" in str(error)
 
     def test_chained_initialization_error(self):
@@ -354,7 +351,9 @@ class TestExceptionUsagePatterns:
             def __exit__(self, exc_type, exc_val, exc_tb):
                 if exc_type is ValidationError:
                     # ValidationErrorを ConfigurationError に変換
-                    raise ConfigurationError("Configuration validation failed") from exc_val
+                    raise ConfigurationError(
+                        "Configuration validation failed"
+                    ) from exc_val
                 return False
 
         with pytest.raises(ConfigurationError) as exc_info:

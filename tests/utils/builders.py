@@ -5,12 +5,12 @@ Factory-boyパターンに基づくテストデータ生成
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import factory
-from factory import Factory, SubFactory
+from factory import Factory
 from faker import Faker
 
 # Antipattern Guardのモデルをインポート
@@ -56,8 +56,12 @@ class OutputConfigFactory(Factory):
     class Meta:
         model = OutputConfig
 
-    format: str = factory.Faker("random_element", elements=["json", "yaml"])  # 正しいフォーマットのみ
-    default_dir: str = factory.LazyFunction(lambda: f".antipattern/results/{fake.word()}")
+    format: str = factory.Faker(
+        "random_element", elements=["json", "yaml"]
+    )  # 正しいフォーマットのみ
+    default_dir: str = factory.LazyFunction(
+        lambda: f".antipattern/results/{fake.word()}"
+    )
     auto_save: bool = factory.Faker("boolean")
     rich_display: bool = factory.Faker("boolean")
 
@@ -70,7 +74,9 @@ class CacheConfigFactory(Factory):
 
     enabled: bool = True
     directory: str = factory.LazyFunction(lambda: f".antipattern/cache/{fake.word()}")
-    ttl: int = factory.Faker("random_int", min=1, max=86400)  # min=1 because gt=0 validation
+    ttl: int = factory.Faker(
+        "random_int", min=1, max=86400
+    )  # min=1 because gt=0 validation
 
 
 class ModelsConfigFactory(Factory):
@@ -80,13 +86,22 @@ class ModelsConfigFactory(Factory):
         model = ModelsConfig
 
     haiku: dict[str, int] = factory.LazyFunction(
-        lambda: {"timeout": fake.random_int(10, 60), "max_tokens": fake.random_int(500, 1500)}
+        lambda: {
+            "timeout": fake.random_int(10, 60),
+            "max_tokens": fake.random_int(500, 1500),
+        }
     )
     sonnet: dict[str, int] = factory.LazyFunction(
-        lambda: {"timeout": fake.random_int(30, 90), "max_tokens": fake.random_int(1000, 3000)}
+        lambda: {
+            "timeout": fake.random_int(30, 90),
+            "max_tokens": fake.random_int(1000, 3000),
+        }
     )
     opus: dict[str, int] = factory.LazyFunction(
-        lambda: {"timeout": fake.random_int(60, 180), "max_tokens": fake.random_int(2000, 6000)}
+        lambda: {
+            "timeout": fake.random_int(60, 180),
+            "max_tokens": fake.random_int(2000, 6000),
+        }
     )
 
 
@@ -96,8 +111,12 @@ class ProjectConfigFactory(Factory):
     class Meta:
         model = ProjectConfig
 
-    version: str = factory.LazyFunction(lambda: f"{fake.random_int(0, 9)}.{fake.random_int(0, 9)}.{fake.random_int(0, 9)}")
-    model: str | None = factory.Faker("random_element", elements=[None, "haiku", "sonnet", "opus"])
+    version: str = factory.LazyFunction(
+        lambda: f"{fake.random_int(0, 9)}.{fake.random_int(0, 9)}.{fake.random_int(0, 9)}"
+    )
+    model: str | None = factory.Faker(
+        "random_element", elements=[None, "haiku", "sonnet", "opus"]
+    )
     prompts: PromptsConfig | None = factory.SubFactory(PromptsConfigFactory)
     rules: RulesConfig = factory.SubFactory(RulesConfigFactory)
     output: OutputConfig = factory.SubFactory(OutputConfigFactory)
@@ -116,7 +135,9 @@ class InitOptionsFactory(Factory):
     with_prompts: bool = factory.Faker("boolean")
     force: bool = False
     migrate_from: Path | None = None
-    model: str | None = factory.Faker("random_element", elements=[None, "haiku", "sonnet", "opus"])
+    model: str | None = factory.Faker(
+        "random_element", elements=[None, "haiku", "sonnet", "opus"]
+    )
     no_gitignore: bool = factory.Faker("boolean")
 
 
@@ -187,7 +208,9 @@ class TestDataScenarios:
                 "max_prompt_length": 10000,
                 "system_prompt": fake.text(max_nb_chars=500),
                 "user_prompt_template": fake.text(max_nb_chars=500),
-                "custom_templates": {f"template_{i}": fake.text(max_nb_chars=200) for i in range(50)},
+                "custom_templates": {
+                    f"template_{i}": fake.text(max_nb_chars=200) for i in range(50)
+                },
             },
             "rules": {
                 "enabled": True,
@@ -198,7 +221,9 @@ class TestDataScenarios:
                         "id": f"rule_{i}",
                         "name": fake.sentence(),
                         "description": fake.paragraph(),
-                        "severity": fake.random_element(elements=["error", "warning", "info"]),
+                        "severity": fake.random_element(
+                            elements=["error", "warning", "info"]
+                        ),
                         "pattern": fake.word(),
                     }
                     for i in range(100)
@@ -234,7 +259,9 @@ class FileSystemBuilder:
 
     base_path: Path
 
-    def create_project_structure(self, with_git: bool = True, with_antipattern: bool = False) -> None:
+    def create_project_structure(
+        self, with_git: bool = True, with_antipattern: bool = False
+    ) -> None:
         """プロジェクト構造を作成"""
         self.base_path.mkdir(parents=True, exist_ok=True)
 
@@ -292,7 +319,9 @@ def create_invalid_project_config() -> dict[str, Any]:
     return TestDataScenarios.invalid_config_wrong_types()
 
 
-def create_file_system_for_test(base_path: Path, scenario: str = "basic") -> FileSystemBuilder:
+def create_file_system_for_test(
+    base_path: Path, scenario: str = "basic"
+) -> FileSystemBuilder:
     """テスト用ファイルシステムを生成"""
     builder = FileSystemBuilder(base_path)
 

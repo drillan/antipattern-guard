@@ -24,11 +24,9 @@ from antipattern_guard.core.models import (
     RulesConfig,
 )
 from tests.fixtures.sample_configs import (
-    EDGE_CASE_CONFIGS,
     INVALID_CONFIGS,
     VALID_CONFIGS,
 )
-from tests.utils.assertions import assertions
 from tests.utils.builders import (
     CacheConfigFactory,
     InitOptionsFactory,

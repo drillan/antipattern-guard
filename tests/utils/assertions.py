@@ -43,19 +43,21 @@ class AssertionHelpers:
         """
         try:
             model_class(**data)
-            raise AssertionError(f"Expected ValidationError for {model_class.__name__} with data {data}")
+            raise AssertionError(
+                f"Expected ValidationError for {model_class.__name__} with data {data}"
+            )
         except ValidationError as e:
             if expected_field:
                 error_fields = [error["loc"][0] for error in e.errors() if error["loc"]]
-                assert (
-                    expected_field in error_fields
-                ), f"Expected error on field '{expected_field}', but got errors on {error_fields}"
+                assert expected_field in error_fields, (
+                    f"Expected error on field '{expected_field}', but got errors on {error_fields}"
+                )
 
             if expected_error_type:
                 error_types = [error["type"] for error in e.errors()]
-                assert (
-                    expected_error_type in error_types
-                ), f"Expected error type '{expected_error_type}', but got {error_types}"
+                assert expected_error_type in error_types, (
+                    f"Expected error type '{expected_error_type}', but got {error_types}"
+                )
 
             return e
 
@@ -74,9 +76,9 @@ class AssertionHelpers:
             expected_default: 期待されるデフォルト値
         """
         actual_value = getattr(model_instance, field_name)
-        assert (
-            actual_value == expected_default
-        ), f"Field '{field_name}' expected default '{expected_default}', but got '{actual_value}'"
+        assert actual_value == expected_default, (
+            f"Field '{field_name}' expected default '{expected_default}', but got '{actual_value}'"
+        )
 
     @staticmethod
     def assert_model_serialization(
@@ -101,13 +103,17 @@ class AssertionHelpers:
             actual_keys = set(serialized.keys())
             expected_keys_set = set(expected_keys)
             missing_keys = expected_keys_set - actual_keys
-            assert not missing_keys, f"Missing expected keys in serialization: {missing_keys}"
+            assert not missing_keys, (
+                f"Missing expected keys in serialization: {missing_keys}"
+            )
 
         if excluded_keys:
             actual_keys = set(serialized.keys())
             excluded_keys_set = set(excluded_keys)
             unexpected_keys = actual_keys & excluded_keys_set
-            assert not unexpected_keys, f"Unexpected keys in serialization: {unexpected_keys}"
+            assert not unexpected_keys, (
+                f"Unexpected keys in serialization: {unexpected_keys}"
+            )
 
         return serialized
 
@@ -143,7 +149,9 @@ class AssertionHelpers:
 
         if required_keys and isinstance(content, dict):
             missing_keys = set(required_keys) - set(content.keys())
-            assert not missing_keys, f"Missing required keys in {file_path}: {missing_keys}"
+            assert not missing_keys, (
+                f"Missing required keys in {file_path}: {missing_keys}"
+            )
 
         return content
 
@@ -163,9 +171,9 @@ class AssertionHelpers:
         assert directory_path.is_dir(), f"{directory_path} is not a directory"
 
         actual_mode = directory_path.stat().st_mode & 0o777
-        assert (
-            actual_mode == expected_mode
-        ), f"Directory {directory_path} has mode {oct(actual_mode)}, expected {oct(expected_mode)}"
+        assert actual_mode == expected_mode, (
+            f"Directory {directory_path} has mode {oct(actual_mode)}, expected {oct(expected_mode)}"
+        )
 
     @staticmethod
     def assert_exception_chain(
@@ -181,10 +189,12 @@ class AssertionHelpers:
         """
         current_exception: Exception | None = exception
         for i, expected_type in enumerate(expected_chain):
-            assert current_exception is not None, f"Exception chain ended unexpectedly at position {i}"
-            assert isinstance(
-                current_exception, expected_type
-            ), f"Expected {expected_type.__name__} at position {i}, got {type(current_exception).__name__}"
+            assert current_exception is not None, (
+                f"Exception chain ended unexpectedly at position {i}"
+            )
+            assert isinstance(current_exception, expected_type), (
+                f"Expected {expected_type.__name__} at position {i}, got {type(current_exception).__name__}"
+            )
             current_exception = current_exception.__cause__
 
     @staticmethod
@@ -202,24 +212,34 @@ class AssertionHelpers:
             merged_config: マージ後の設定
         """
 
-        def check_merge(base: dict, override: dict, merged: dict, path: str = "") -> None:
+        def check_merge(
+            base: dict, override: dict, merged: dict, path: str = ""
+        ) -> None:
             for key in override:
                 current_path = f"{path}.{key}" if path else key
-                assert key in merged, f"Override key '{current_path}' not found in merged config"
+                assert key in merged, (
+                    f"Override key '{current_path}' not found in merged config"
+                )
 
                 if isinstance(override[key], dict) and isinstance(base.get(key), dict):
-                    check_merge(base.get(key, {}), override[key], merged[key], current_path)
+                    check_merge(
+                        base.get(key, {}), override[key], merged[key], current_path
+                    )
                 else:
-                    assert (
-                        merged[key] == override[key]
-                    ), f"Value at '{current_path}' not properly overridden. Expected {override[key]}, got {merged[key]}"
+                    assert merged[key] == override[key], (
+                        f"Value at '{current_path}' not properly overridden. Expected {override[key]}, got {merged[key]}"
+                    )
 
             for key in base:
                 current_path = f"{path}.{key}" if path else key
                 if key not in override:
-                    assert key in merged, f"Base key '{current_path}' not found in merged config"
+                    assert key in merged, (
+                        f"Base key '{current_path}' not found in merged config"
+                    )
                     if isinstance(base[key], dict):
-                        assert merged[key] == base[key], f"Base value at '{current_path}' was modified"
+                        assert merged[key] == base[key], (
+                            f"Base value at '{current_path}' was modified"
+                        )
 
         check_merge(base_config, override_config, merged_config)
 
@@ -239,11 +259,15 @@ class AssertionHelpers:
         """
         if expected_patterns:
             for pattern in expected_patterns:
-                assert pattern in output, f"Expected pattern '{pattern}' not found in output:\n{output}"
+                assert pattern in output, (
+                    f"Expected pattern '{pattern}' not found in output:\n{output}"
+                )
 
         if unexpected_patterns:
             for pattern in unexpected_patterns:
-                assert pattern not in output, f"Unexpected pattern '{pattern}' found in output:\n{output}"
+                assert pattern not in output, (
+                    f"Unexpected pattern '{pattern}' found in output:\n{output}"
+                )
 
     @staticmethod
     def assert_performance(
@@ -259,9 +283,9 @@ class AssertionHelpers:
             max_time: 最大許容時間（秒）
             operation_name: 操作名（エラーメッセージ用）
         """
-        assert (
-            execution_time <= max_time
-        ), f"{operation_name} took {execution_time:.3f}s, exceeding limit of {max_time:.3f}s"
+        assert execution_time <= max_time, (
+            f"{operation_name} took {execution_time:.3f}s, exceeding limit of {max_time:.3f}s"
+        )
 
 
 # グローバルインスタンスとして提供

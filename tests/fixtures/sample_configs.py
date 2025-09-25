@@ -208,8 +208,11 @@ ENV_VAR_CONFIGS: dict[str, dict[str, Any]] = {
     },
 }
 
+
 # パフォーマンステスト用大規模設定
-def generate_large_config(num_rules: int = 100, num_templates: int = 50) -> dict[str, Any]:
+def generate_large_config(
+    num_rules: int = 100, num_templates: int = 50
+) -> dict[str, Any]:
     """大規模設定データを生成"""
     return {
         "name": "performance_test_project",
@@ -219,7 +222,8 @@ def generate_large_config(num_rules: int = 100, num_templates: int = 50) -> dict
             "template_path": ".antipattern/prompts",
             "language": "ja",
             "custom_templates": {
-                f"template_{i}": f"テンプレート{i}の内容..." for i in range(num_templates)
+                f"template_{i}": f"テンプレート{i}の内容..."
+                for i in range(num_templates)
             },
         },
         "rules": {

@@ -6,12 +6,11 @@ TDD原則（C010）とDRY原則（C012）に基づく共通テスト基盤
 from __future__ import annotations
 
 import os
-import shutil
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, Any, Generator
-from unittest.mock import MagicMock, Mock
+from unittest.mock import MagicMock
 
 import pytest
 import yaml
@@ -19,7 +18,7 @@ from freezegun import freeze_time
 from pydantic import BaseModel
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    pass
 
 # プロジェクトのルートをPythonパスに追加
 project_root = Path(__file__).parent.parent
@@ -111,7 +110,9 @@ def sample_config_data() -> dict[str, Any]:
 
 
 @pytest.fixture
-def sample_yaml_config(temp_project_dir: Path, sample_config_data: dict[str, Any]) -> Path:
+def sample_yaml_config(
+    temp_project_dir: Path, sample_config_data: dict[str, Any]
+) -> Path:
     """YAMLファイルとして保存された設定"""
     config_path = temp_project_dir / ".antipattern" / "config.yaml"
     config_path.parent.mkdir(parents=True, exist_ok=True)
@@ -198,7 +199,9 @@ class TestDataBuilder:
         base_config = {
             "enabled": kwargs.get("enabled", True),
             "custom_rules_path": kwargs.get("custom_rules_path", ".antipattern/rules"),
-            "severity_levels": kwargs.get("severity_levels", ["error", "warning", "info"]),
+            "severity_levels": kwargs.get(
+                "severity_levels", ["error", "warning", "info"]
+            ),
         }
         base_config.update(kwargs)
         return base_config
@@ -264,7 +267,9 @@ class CustomAssertions:
         assert file_path.is_file(), f"{file_path} should be a file"
 
     @staticmethod
-    def assert_directory_structure(base_path: Path, expected_structure: list[str]) -> None:
+    def assert_directory_structure(
+        base_path: Path, expected_structure: list[str]
+    ) -> None:
         """ディレクトリ構造が期待通りか確認"""
         for relative_path in expected_structure:
             full_path = base_path / relative_path
@@ -281,7 +286,9 @@ class CustomAssertions:
     @staticmethod
     def assert_exception_message(exception: Exception, expected_message: str) -> None:
         """例外メッセージが期待通りか確認"""
-        assert expected_message in str(exception), f"Expected '{expected_message}' in exception message"
+        assert expected_message in str(exception), (
+            f"Expected '{expected_message}' in exception message"
+        )
 
 
 @pytest.fixture
@@ -338,7 +345,9 @@ def pytest_configure(config: pytest.Config) -> None:
     )
 
 
-def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+def pytest_collection_modifyitems(
+    config: pytest.Config, items: list[pytest.Item]
+) -> None:
     """テストコレクション時の処理"""
     for item in items:
         # テストファイルパスに基づいて自動的にマーカーを付与
