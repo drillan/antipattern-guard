@@ -139,16 +139,3 @@ operations/faq
 developer-guide/contributing
 developer-guide/development-setup
 ```
-
-```{toctree}
-:caption: 技術仕様
-:maxdepth: 2
-:hidden:
-
-specs/product/overview
-specs/product/requirements
-specs/technical/architecture
-specs/technical/api
-specs/technical/implementation
-specs/technical/samples
-```

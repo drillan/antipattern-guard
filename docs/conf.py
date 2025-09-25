@@ -24,7 +24,7 @@ extensions = [
 ]
 
 templates_path = ["_templates"]
-exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
+exclude_patterns = ["_build", "Thumbs.db", ".DS_Store", "internal/**", "internal"]
 
 # -- MyST Parser configuration -----------------------------------------------
 # https://myst-parser.readthedocs.io/en/latest/configuration.html
@@ -68,13 +68,13 @@ todo_include_todos = True
 # -- Intersphinx mapping -----------------------------------------------------
 
 intersphinx_mapping = {
-    'python': ('https://docs.python.org/3', None),
+    "python": ("https://docs.python.org/3", None),
 }
 
 # -- Custom configuration ----------------------------------------------------
 
 # 日本語対応
-language = 'ja'
+language = "ja"
 
 # HTML context for better navigation
 html_context = {
@@ -86,7 +86,4 @@ html_context = {
 }
 
 # Source file suffixes
-source_suffix = {
-    '.rst': None,
-    '.md': None,
-}
+source_suffix = [".rst", ".md"]
