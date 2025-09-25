@@ -33,9 +33,9 @@ class PromptsConfigFactory(Factory):
     class Meta:
         model = PromptsConfig
 
-    system: str = factory.LazyFunction(lambda: f"prompts/{fake.word()}.md")
-    detection: str = factory.LazyFunction(lambda: f"prompts/{fake.word()}.md")
-    compression: str = factory.LazyFunction(lambda: f"prompts/{fake.word()}.md")
+    system = factory.LazyFunction(lambda: f"prompts/{fake.word()}.md")
+    detection = factory.LazyFunction(lambda: f"prompts/{fake.word()}.md")
+    compression = factory.LazyFunction(lambda: f"prompts/{fake.word()}.md")
 
 
 class RulesConfigFactory(Factory):
@@ -44,10 +44,10 @@ class RulesConfigFactory(Factory):
     class Meta:
         model = RulesConfig
 
-    sources: list[str] = factory.LazyFunction(
+    sources = factory.LazyFunction(
         lambda: [f".antipattern/rules/*.{ext}" for ext in ["md", "yaml"]]
     )
-    auto_discover: bool = factory.Faker("boolean")
+    auto_discover = factory.Faker("boolean")
 
 
 class OutputConfigFactory(Factory):
@@ -56,14 +56,12 @@ class OutputConfigFactory(Factory):
     class Meta:
         model = OutputConfig
 
-    format: str = factory.Faker(
+    format = factory.Faker(
         "random_element", elements=["json", "yaml"]
     )  # 正しいフォーマットのみ
-    default_dir: str = factory.LazyFunction(
-        lambda: f".antipattern/results/{fake.word()}"
-    )
-    auto_save: bool = factory.Faker("boolean")
-    rich_display: bool = factory.Faker("boolean")
+    default_dir = factory.LazyFunction(lambda: f".antipattern/results/{fake.word()}")
+    auto_save = factory.Faker("boolean")
+    rich_display = factory.Faker("boolean")
 
 
 class CacheConfigFactory(Factory):
@@ -72,11 +70,9 @@ class CacheConfigFactory(Factory):
     class Meta:
         model = CacheConfig
 
-    enabled: bool = True
-    directory: str = factory.LazyFunction(lambda: f".antipattern/cache/{fake.word()}")
-    ttl: int = factory.Faker(
-        "random_int", min=1, max=86400
-    )  # min=1 because gt=0 validation
+    enabled = True
+    directory = factory.LazyFunction(lambda: f".antipattern/cache/{fake.word()}")
+    ttl = factory.Faker("random_int", min=1, max=86400)  # min=1 because gt=0 validation
 
 
 class ModelsConfigFactory(Factory):
@@ -85,19 +81,19 @@ class ModelsConfigFactory(Factory):
     class Meta:
         model = ModelsConfig
 
-    haiku: dict[str, int] = factory.LazyFunction(
+    haiku = factory.LazyFunction(
         lambda: {
             "timeout": fake.random_int(10, 60),
             "max_tokens": fake.random_int(500, 1500),
         }
     )
-    sonnet: dict[str, int] = factory.LazyFunction(
+    sonnet = factory.LazyFunction(
         lambda: {
             "timeout": fake.random_int(30, 90),
             "max_tokens": fake.random_int(1000, 3000),
         }
     )
-    opus: dict[str, int] = factory.LazyFunction(
+    opus = factory.LazyFunction(
         lambda: {
             "timeout": fake.random_int(60, 180),
             "max_tokens": fake.random_int(2000, 6000),
@@ -111,17 +107,15 @@ class ProjectConfigFactory(Factory):
     class Meta:
         model = ProjectConfig
 
-    version: str = factory.LazyFunction(
+    version = factory.LazyFunction(
         lambda: f"{fake.random_int(0, 9)}.{fake.random_int(0, 9)}.{fake.random_int(0, 9)}"
     )
-    model: str | None = factory.Faker(
-        "random_element", elements=[None, "haiku", "sonnet", "opus"]
-    )
-    prompts: PromptsConfig | None = factory.SubFactory(PromptsConfigFactory)
-    rules: RulesConfig = factory.SubFactory(RulesConfigFactory)
-    output: OutputConfig = factory.SubFactory(OutputConfigFactory)
-    cache: CacheConfig = factory.SubFactory(CacheConfigFactory)
-    models: ModelsConfig | None = factory.SubFactory(ModelsConfigFactory)
+    model = factory.Faker("random_element", elements=[None, "haiku", "sonnet", "opus"])
+    prompts = factory.SubFactory(PromptsConfigFactory)
+    rules = factory.SubFactory(RulesConfigFactory)
+    output = factory.SubFactory(OutputConfigFactory)
+    cache = factory.SubFactory(CacheConfigFactory)
+    models = factory.SubFactory(ModelsConfigFactory)
 
 
 class InitOptionsFactory(Factory):
@@ -130,15 +124,13 @@ class InitOptionsFactory(Factory):
     class Meta:
         model = InitOptions
 
-    interactive: bool = factory.Faker("boolean")
-    with_samples: bool = factory.Faker("boolean")
-    with_prompts: bool = factory.Faker("boolean")
-    force: bool = False
-    migrate_from: Path | None = None
-    model: str | None = factory.Faker(
-        "random_element", elements=[None, "haiku", "sonnet", "opus"]
-    )
-    no_gitignore: bool = factory.Faker("boolean")
+    interactive = factory.Faker("boolean")
+    with_samples = factory.Faker("boolean")
+    with_prompts = factory.Faker("boolean")
+    force = False
+    migrate_from = None
+    model = factory.Faker("random_element", elements=[None, "haiku", "sonnet", "opus"])
+    no_gitignore = factory.Faker("boolean")
 
 
 @dataclass
@@ -311,7 +303,7 @@ class FileSystemBuilder:
 # テストデータビルダーのヘルパー関数
 def create_valid_project_config(**overrides: Any) -> ProjectConfig:
     """有効なProjectConfigインスタンスを生成"""
-    return ProjectConfigFactory(**overrides)
+    return ProjectConfigFactory.build(**overrides)
 
 
 def create_invalid_project_config() -> dict[str, Any]:

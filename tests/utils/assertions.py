@@ -195,7 +195,7 @@ class AssertionHelpers:
             assert isinstance(current_exception, expected_type), (
                 f"Expected {expected_type.__name__} at position {i}, got {type(current_exception).__name__}"
             )
-            current_exception = current_exception.__cause__
+            current_exception = getattr(current_exception, "__cause__", None)
 
     @staticmethod
     def assert_config_merge(

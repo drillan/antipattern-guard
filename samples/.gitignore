@@ -1,0 +1,6 @@
+
+
+# Antipattern Guard
+.antipattern/cache/
+.antipattern/results/
+.antipattern/logs/
