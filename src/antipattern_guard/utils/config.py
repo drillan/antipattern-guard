@@ -2,7 +2,7 @@
 
 import logging
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 import yaml
 
@@ -15,17 +15,18 @@ logger = logging.getLogger(__name__)
 class ConfigGenerator:
     """設定ファイル生成"""
 
-    def __init__(self, base_dir: Path):
+    def __init__(self, config: Optional[dict[str, Any]] = None):
         """初期化
 
         Args:
-            base_dir: .antipatternディレクトリ
+            config: 設定辞書
 
         Raises:
             ConfigurationError: ディレクトリ検証失敗
         """
-        self.base_dir = base_dir
-        self.config_path = base_dir / "config.yaml"
+        self.config = config or {}
+        self.base_dir = Path(self.config.get("base_dir", ".antipattern"))
+        self.config_path = self.base_dir / "config.yaml"
 
         # ディレクトリ存在確認
         if not self.base_dir.exists():

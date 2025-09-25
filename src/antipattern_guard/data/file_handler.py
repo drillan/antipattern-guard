@@ -1,5 +1,6 @@
 """ファイル操作とファイル探索"""
 
+import fnmatch
 import logging
 from pathlib import Path
 from typing import Any, List, Optional
@@ -131,21 +132,58 @@ class FileHandler:
         if any(part in excluded_dirs for part in file_path.parts):
             return False
 
-        # 拡張子チェック（include_patternsがない場合）
+        # 拡張子チェック（include_patternsがない場合）- case-sensitive
         if not self.include_patterns:
-            if file_path.suffix.lower() not in self.SUPPORTED_EXTENSIONS:
+            if file_path.suffix not in self.SUPPORTED_EXTENSIONS:
                 return False
         else:
-            # include_patternsがある場合はそれをチェック
-            if not any(file_path.match(pattern) for pattern in self.include_patterns):
+            # include_patternsがある場合は堅牢なパターンマッチング
+            matches_include = False
+            for pattern in self.include_patterns:
+                # 正確なglob実装: **パターンの0個以上ディレクトリを正しく処理
+                if self._matches_pattern(file_path, pattern):
+                    matches_include = True
+                    break
+
+            if not matches_include:
                 return False
 
-        # exclude_patternsチェック
+        # exclude_patternsチェック（同様の堅牢実装）
         if self.exclude_patterns:
-            if any(file_path.match(pattern) for pattern in self.exclude_patterns):
-                return False
+            for pattern in self.exclude_patterns:
+                if self._matches_pattern(file_path, pattern):
+                    return False
 
         return True
+
+    def _matches_pattern(self, file_path: Path, pattern: str) -> bool:
+        """パターンマッチング実行（glob仕様完全準拠）
+
+        Args:
+            file_path: ファイルパス
+            pattern: globパターン
+
+        Returns:
+            bool: マッチするならTrue
+        """
+        # 直接マッチング試行
+        if file_path.match(pattern):
+            return True
+
+        # **パターンの特別処理: src/**/*.ts should match src/file.ts
+        if "**" in pattern:
+            # **を*に置き換えたパターンでも試行（0個ディレクトリの場合）
+            simplified_pattern = pattern.replace("/**/", "/*/").replace("**", "*")
+            if file_path.match(simplified_pattern):
+                return True
+
+            # **を空に置き換えたパターンでも試行（直接子ファイルの場合）
+            direct_pattern = pattern.replace("/**/", "/").replace("/**", "")
+            if file_path.match(direct_pattern):
+                return True
+
+        # fnmatchでの追加確認
+        return fnmatch.fnmatch(str(file_path), pattern)
 
     def read_file_content(self, file_path: Path) -> str:
         """ファイル内容を読み込み

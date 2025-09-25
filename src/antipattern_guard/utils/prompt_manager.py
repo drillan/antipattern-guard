@@ -2,7 +2,7 @@
 
 import logging
 from pathlib import Path
-from typing import Dict, Optional
+from typing import Any, Dict, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -49,13 +49,14 @@ class PromptManager:
 {rules}""",
     }
 
-    def __init__(self, prompts_dir: Optional[Path] = None):
+    def __init__(self, config: Optional[dict[str, Any]] = None):
         """初期化
 
         Args:
-            prompts_dir: プロンプトディレクトリ（Noneの場合はデフォルト）
+            config: 設定辞書
         """
-        self.prompts_dir = prompts_dir or Path(".antipattern/prompts")
+        self.config = config or {}
+        self.prompts_dir = Path(self.config.get("prompts_dir", ".antipattern/prompts"))
         self._cache: Dict[str, str] = {}
 
     def load_prompt(

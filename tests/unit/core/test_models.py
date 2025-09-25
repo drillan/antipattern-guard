@@ -113,6 +113,7 @@ class TestRulesConfig:
         assert config.sources == [
             ".antipattern/rules/*.md",
             ".antipattern/rules/*.yaml",
+            ".claude/antipatterns",
         ]
         assert config.auto_discover is True
 
