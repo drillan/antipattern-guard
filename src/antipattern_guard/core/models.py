@@ -31,6 +31,7 @@ class RulesConfig(BaseModel):
         default_factory=lambda: [
             ".antipattern/rules/*.md",
             ".antipattern/rules/*.yaml",
+            ".claude/antipatterns",
         ],
         description="ルールファイルソース",
     )

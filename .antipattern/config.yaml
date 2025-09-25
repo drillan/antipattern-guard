@@ -1,4 +1,4 @@
-version: "0.0.1"
+version: "0.0.2"
 
 # model設定なし = Claude CLIのデフォルト値を使用（推奨）
 # model: sonnet  # 明示的に指定したい場合のみ記載（haiku/sonnet/opus）
@@ -8,6 +8,7 @@ rules:
   sources:
     - ".antipattern/rules/*.md"
     - ".antipattern/rules/*.yaml"
+    - ".claude/antipatterns"
   auto_discover: true
 
 # 出力設定

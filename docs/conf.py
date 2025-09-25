@@ -9,18 +9,84 @@
 project = "antipattern-guard"
 copyright = "2025, driller"
 author = "driller"
+release = "0.0.2"
+version = "0.0.2"
 
 # -- General configuration ---------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration
 
-extensions = ["myst_parser"]
+extensions = [
+    "myst_parser",
+    "sphinx_rtd_theme",
+    "sphinx.ext.intersphinx",
+    "sphinx.ext.viewcode",
+    "sphinx.ext.todo",
+]
 
 templates_path = ["_templates"]
 exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 
+# -- MyST Parser configuration -----------------------------------------------
+# https://myst-parser.readthedocs.io/en/latest/configuration.html
+
+myst_enable_extensions = [
+    "colon_fence",
+    "deflist",
+    "dollarmath",
+    "fieldlist",
+    "html_admonition",
+    "html_image",
+    "linkify",
+    "replacements",
+    "smartquotes",
+    "strikethrough",
+    "substitution",
+    "tasklist",
+]
 
 # -- Options for HTML output -------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#options-for-html-output
 
 html_theme = "sphinx_rtd_theme"
 html_static_path = ["_static"]
+
+html_theme_options = {
+    "navigation_depth": 3,
+    "collapse_navigation": False,
+    "sticky_navigation": True,
+    "includehidden": True,
+    "titles_only": False,
+    "prev_next_buttons_location": "bottom",
+    "style_external_links": True,
+    "vcs_pageview_mode": "blob",
+}
+
+# -- Options for todo extension ----------------------------------------------
+
+todo_include_todos = True
+
+# -- Intersphinx mapping -----------------------------------------------------
+
+intersphinx_mapping = {
+    'python': ('https://docs.python.org/3', None),
+}
+
+# -- Custom configuration ----------------------------------------------------
+
+# 日本語対応
+language = 'ja'
+
+# HTML context for better navigation
+html_context = {
+    "display_github": True,
+    "github_user": "driller",
+    "github_repo": "antipattern-guard2",
+    "github_version": "main",
+    "conf_py_path": "/docs/",
+}
+
+# Source file suffixes
+source_suffix = {
+    '.rst': None,
+    '.md': None,
+}

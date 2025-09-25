@@ -127,48 +127,188 @@ class DirectoryManager:
         Raises:
             FileWriteError: ファイル作成失敗
         """
-        sample_rule = """# Fallback to Defaults アンチパターン
+        sample_rule = """# Code Duplication (DRY違反) アンチパターン
 
 ## 概要
-エラー時やデータ不在時にデフォルト値を返すパターンは、問題を隠蔽し、デバッグを困難にします。
+Don't Repeat Yourself (DRY) 原則に違反し、同一または類似のコードが複数箇所に存在するパターン。
+コードの保守性を著しく低下させ、バグの温床となる最も一般的なアンチパターンの一つ。
 
-## 検出対象
-- `dict.get(key, default_value)` の使用
-- `try-except` でデフォルト値を返す
-- 条件分岐でのフォールバック値設定
+## なぜ問題なのか
 
-## 例
+1. **保守コスト増大**: バグ修正や機能改善を複数箇所に適用する必要がある
+2. **不整合リスク**: 一部だけ修正して他を忘れることで動作が不一致になる
+3. **可読性低下**: 同じロジックを何度も読んで理解する必要がある
+4. **技術的負債**: 時間とともに重複コードが微妙に異なり始める
 
-### 違反コード
+## 検出対象パターン
+
+### 1. 同一処理ロジックの重複
+
+#### 違反例
 ```python
-def get_config(key):
-    return config.get(key, "default")  # ❌ デフォルト値でエラー隠蔽
+# user_service.py
+def validate_email_for_user(email):
+    if not email:
+        return False
+    if '@' not in email:
+        return False
+    parts = email.split('@')
+    if len(parts) != 2:
+        return False
+    if '.' not in parts[1]:
+        return False
+    return True
 
-def process_data(data):
+# admin_service.py
+def validate_email_for_admin(email):
+    if not email:
+        return False
+    if '@' not in email:
+        return False
+    parts = email.split('@')
+    if len(parts) != 2:
+        return False
+    if '.' not in parts[1]:
+        return False
+    return True  # ❌ 完全に同じロジックの重複
+```
+
+#### 改善例
+```python
+# validators.py
+def validate_email(email):
+    \"\"\"共通のメール検証ロジック\"\"\"
+    if not email:
+        return False
+    if '@' not in email:
+        return False
+    parts = email.split('@')
+    if len(parts) != 2:
+        return False
+    if '.' not in parts[1]:
+        return False
+    return True
+
+# user_service.py
+from validators import validate_email
+# ✅ 共通ロジックを再利用
+
+# admin_service.py
+from validators import validate_email
+# ✅ 共通ロジックを再利用
+```
+
+### 2. 定数値・マジックナンバーの重複
+
+#### 違反例
+```python
+# payment.py
+def calculate_tax(amount):
+    return amount * 0.08  # ❌ マジックナンバー
+
+# invoice.py
+def get_tax_amount(price):
+    return price * 0.08  # ❌ 同じ税率がハードコード
+
+# report.py
+def generate_tax_report(total):
+    tax = total * 0.08  # ❌ また同じ値
+    return f"税額: {tax}"
+```
+
+#### 改善例
+```python
+# constants.py
+TAX_RATE = 0.08  # ✅ 定数として定義
+
+# payment.py
+from constants import TAX_RATE
+
+def calculate_tax(amount):
+    return amount * TAX_RATE
+
+# invoice.py
+from constants import TAX_RATE
+
+def get_tax_amount(price):
+    return price * TAX_RATE
+```
+
+### 3. エラーハンドリングの重複
+
+#### 違反例
+```python
+def process_user_data(data):
     try:
-        return data['value']
+        result = data['user']
     except KeyError:
-        return 0  # ❌ エラーを隠蔽
+        logger.error(f"必須フィールド 'user' が存在しません")
+        raise ValueError("必須フィールド 'user' が存在しません")
+    except TypeError:
+        logger.error(f"データ形式が不正です")
+        raise ValueError("データ形式が不正です")
+    return result
+
+def process_order_data(data):
+    try:
+        result = data['order']
+    except KeyError:
+        logger.error(f"必須フィールド 'order' が存在しません")
+        raise ValueError("必須フィールド 'order' が存在しません")
+    except TypeError:
+        logger.error(f"データ形式が不正です")  # ❌ 同じエラー処理の重複
+        raise ValueError("データ形式が不正です")
+    return result
 ```
 
-### 改善コード
+#### 改善例
 ```python
-def get_config(key):
-    if key not in config:
-        raise KeyError(f"設定キー '{key}' が存在しません")
-    return config[key]  # ✅ 明示的なエラー
+def safe_get_field(data, field_name):
+    \"\"\"共通のフィールド取得とエラーハンドリング\"\"\"
+    try:
+        return data[field_name]
+    except KeyError:
+        logger.error(f"必須フィールド '{field_name}' が存在しません")
+        raise ValueError(f"必須フィールド '{field_name}' が存在しません")
+    except TypeError:
+        logger.error(f"データ形式が不正です")
+        raise ValueError("データ形式が不正です")
 
-def process_data(data):
-    if 'value' not in data:
-        raise ValueError("必須フィールド 'value' が存在しません")
-    return data['value']  # ✅ 透明なエラー処理
+def process_user_data(data):
+    return safe_get_field(data, 'user')  # ✅ 共通化
+
+def process_order_data(data):
+    return safe_get_field(data, 'order')  # ✅ 共通化
 ```
+
+## リファクタリング手法
+
+### 1. Extract Method（メソッドの抽出）
+重複したコードブロックを独立した関数として切り出す
+
+### 2. Extract Variable（変数の抽出）
+重複した式や値を変数として抽出する
+
+### 3. Template Method Pattern
+共通の処理フローを基底クラスに定義し、詳細を派生クラスで実装
 
 ## 重要度
-**HIGH** - データの真正性を損なう重大な問題
+
+**CRITICAL** - 以下の理由により最重要アンチパターン：
+
+1. **頻度**: 最も頻繁に発生するアンチパターン
+2. **影響範囲**: コードベース全体の品質に影響
+3. **保守コスト**: 修正コストが指数関数的に増大
+4. **バグリスク**: 不整合によるバグの最大要因
+
+## 参考指標
+
+- **重複コード率**: 10%未満を目標（理想は5%未満）
+- **メソッド長**: 20行以内を推奨
+- **共通化の粒度**: 3回以上の重複で共通化を検討
 """
 
-        sample_file = self.base_dir / "rules" / "fallback_defaults.md"
+        sample_file = self.base_dir / "rules" / "dry_violation.md"
 
         try:
             sample_file.write_text(sample_rule, encoding="utf-8")
