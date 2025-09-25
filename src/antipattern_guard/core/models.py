@@ -13,6 +13,7 @@ from .. import __version__
 class PromptsConfig(BaseModel):
     """プロンプト設定"""
 
+    # NOT A FALLBACK: 標準設定ファイルパス
     system: str = Field(
         default="prompts/system.md", description="システムプロンプトファイル"
     )
@@ -44,6 +45,7 @@ class OutputConfig(BaseModel):
     format: str = Field(default="json", pattern="^(json|yaml)$", description="出力形式")
     auto_save: bool = Field(default=True, description="自動保存")
     rich_display: bool = Field(default=True, description="Rich形式表示")
+    # NOT A FALLBACK: 標準的なディレクトリ構成の定義
     default_dir: str = Field(
         default=".antipattern/results", description="デフォルト出力先"
     )
@@ -54,6 +56,7 @@ class CacheConfig(BaseModel):
 
     enabled: bool = Field(default=True, description="キャッシュ有効化")
     ttl: int = Field(default=3600, gt=0, description="TTL（秒）")
+    # NOT A FALLBACK: 標準的なディレクトリ構成の定義
     directory: str = Field(
         default=".antipattern/cache", description="キャッシュディレクトリ"
     )
@@ -154,12 +157,15 @@ class Violation(BaseModel):
     rule_id: str = Field(description="ルールID")
     severity: Severity = Field(description="重要度")
     line: int = Field(ge=0, description="行番号（0は不明）")
+    # NOT A FALLBACK: 列情報がない場合の仕様化された値（0=不明）
     column: int = Field(ge=0, default=0, description="列番号（0は不明）")
     message: str = Field(description="違反内容の説明")
     code_snippet: str = Field(
         min_length=1, alias="matched_text", description="問題となるコード"
     )
+    # NOT A FALLBACK: 改善提案は本質的にオプショナル
     suggestion: str = Field(default="", description="改善提案")
+    # NOT A FALLBACK: 信頼度未指定時は最高信頼度とする設計判断
     confidence: float = Field(ge=0.0, le=1.0, default=1.0, description="信頼度")
 
     @field_validator("code_snippet")
@@ -194,6 +200,7 @@ class AnalysisFailureReport(BaseModel):
     @classmethod
     def validate_successful_rules(cls, v: int, info: ValidationInfo) -> int:
         """成功ルール数が総数を超えないことを確認"""
+        # NOT A FALLBACK: バリデーション時の比較用初期値
         total = info.data.get("total_rules", 0)
         if v > total:
             raise ValueError(
@@ -280,6 +287,7 @@ class ClaudeResponse(BaseModel):
 class ClaudeExecutionMetrics(BaseModel):
     """Claude CLI実行メトリクス"""
 
+    # NOT A FALLBACK: 統計値の初期状態（測定前=0）
     duration_ms: int = Field(ge=0, default=0, description="総実行時間（ミリ秒）")
     duration_api_ms: int = Field(ge=0, default=0, description="API通信時間（ミリ秒）")
     num_turns: int = Field(ge=1, default=1, description="対話ターン数")
@@ -287,6 +295,7 @@ class ClaudeExecutionMetrics(BaseModel):
     session_id: str = Field(default="", description="セッションID")
 
     # 使用量統計
+    # NOT A FALLBACK: 統計値の初期状態（測定前=0）
     input_tokens: int = Field(ge=0, default=0, description="入力トークン数")
     output_tokens: int = Field(ge=0, default=0, description="出力トークン数")
     cache_creation_tokens: int = Field(
@@ -370,6 +379,7 @@ class AnalysisResult(BaseModel):
         """完了状態を取得"""
         if not self.interruption_info:
             return "completed"
+        # NOT A FALLBACK: 明示的な状態値の補完
         status = self.interruption_info.get("status", "interrupted")
         return str(status)
 

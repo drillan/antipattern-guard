@@ -142,243 +142,174 @@ output:
 - **特徴**: 完全な構造化データ、machine-readable
 - **推奨環境**: API統合、分析ツール、レポート生成
 
-### 完全JSONスキーマ
+### 実装準拠のJSONスキーマ
+
+#### 基本出力形式（実装モデルに準拠）
 ```json
 {
-  "$schema": "https://antipattern-guard.com/schemas/analysis-result.json",
-  "version": "1.0",
-  "metadata": {
-    "tool_name": "antipattern-guard",
-    "tool_version": "0.0.2",
-    "analysis_id": "uuid-v4-string",
-    "timestamp": "2024-01-15T14:30:25.123Z",
-    "duration_ms": 45234,
-    "configuration": {
-      "model": "claude-3-5-sonnet-20241022",
-      "rules": [
-        "default-fallback.md",
-        "null-check.md"
-      ],
-      "output_format": "json",
-      "concurrency": {
-        "max_workers": 4,
-        "batch_size": 10
-      }
-    }
-  },
-  "project": {
-    "name": "MyProject",
-    "version": "1.0.0",
-    "root_path": "/path/to/project",
-    "description": "Project description"
-  },
-  "analysis": {
-    "start_time": "2024-01-15T14:29:40.000Z",
-    "end_time": "2024-01-15T14:30:25.234Z",
-    "duration_ms": 45234,
-    "files_processed": 25,
-    "files_skipped": 3,
-    "files_failed": 1,
-    "total_lines": 5432,
-    "cache_stats": {
-      "hits": 18,
-      "misses": 7,
-      "hit_rate": 0.72
-    },
-    "performance": {
-      "avg_file_time_ms": 1809,
-      "max_file_time_ms": 8742,
-      "memory_peak_mb": 456,
-      "cpu_utilization": 0.78
-    }
-  },
-  "summary": {
-    "total_violations": 25,
-    "files_with_violations": 15,
-    "quality_score": 78,
-    "coverage_percentage": 60,
-    "severity_distribution": {
-      "critical": 3,
-      "warning": 8,
-      "info": 14
-    },
-    "rule_effectiveness": {
-      "default-fallback.md": {
-        "violations": 12,
-        "files_affected": 8,
-        "avg_severity": "warning"
-      },
-      "null-check.md": {
-        "violations": 13,
-        "files_affected": 7,
-        "avg_severity": "info"
-      }
-    }
-  },
-  "violations": [
-    {
-      "id": "violation-uuid-1",
-      "file_path": "src/user_service.py",
-      "relative_path": "src/user_service.py",
-      "rule_id": "default-fallback",
-      "rule_file": "default-fallback.md",
-      "severity": "critical",
-      "title": "Default Value Fallback Detected",
-      "description": "Function returns hardcoded default when user data is missing",
-      "location": {
-        "start_line": 42,
-        "end_line": 43,
-        "start_column": 8,
-        "end_column": 28,
-        "function_name": "get_user_name",
-        "class_name": null
-      },
-      "code_context": {
-        "before": [
-          "def get_user_name(user_id):",
-          "    user = database.get_user(user_id)"
-        ],
-        "violating": [
-          "    if not user:",
-          "        return \"Unknown User\"  # Antipattern: Default fallback"
-        ],
-        "after": [
-          "    return user.name"
-        ]
-      },
-      "analysis": {
-        "confidence": 0.95,
-        "reasoning": "The function returns a hardcoded string 'Unknown User' when the database query fails to find a user. This masks the actual error condition and prevents proper error handling by the caller.",
-        "impact": "High - Calling code cannot distinguish between a successful response and a failure, potentially leading to incorrect application behavior."
-      },
-      "recommendations": [
-        {
-          "type": "fix",
-          "priority": "high",
-          "description": "Raise an exception to indicate the error condition",
-          "code_example": "if not user:\n    raise UserNotFoundError(f'User {user_id} not found')",
-          "rationale": "Explicit error handling allows callers to make informed decisions about how to handle missing users."
-        },
-        {
-          "type": "alternative",
-          "priority": "medium",
-          "description": "Return Optional type to indicate possible absence",
-          "code_example": "def get_user_name(user_id) -> Optional[str]:\n    # ...\n    if not user:\n        return None",
-          "rationale": "Type system enforces null-checking by callers."
-        }
-      ],
-      "metadata": {
-        "first_detected": "2024-01-15T14:30:15.123Z",
-        "detection_method": "llm_semantic",
-        "model_version": "claude-3-5-sonnet-20241022",
-        "processing_time_ms": 2341
-      }
-    }
-  ],
   "files": [
     {
-      "path": "src/user_service.py",
-      "relative_path": "src/user_service.py",
-      "size_bytes": 3456,
-      "lines": 124,
-      "language": "python",
+      "file_path": "/path/to/src/user_service.py",
       "violations": [
         {
-          "violation_id": "violation-uuid-1",
+          "rule_id": "default-fallback",
           "severity": "critical",
-          "line": 42
+          "line": 42,
+          "column": 8,
+          "message": "Function returns hardcoded default when user data is missing",
+          "code_snippet": "return \"Unknown User\"  # Antipattern: Default fallback",
+          "suggestion": "Raise an exception or return Optional[str] instead",
+          "confidence": 0.95
         }
       ],
-      "analysis": {
-        "processed": true,
-        "skipped_reason": null,
-        "processing_time_ms": 3456,
-        "cache_hit": false
-      },
-      "quality_metrics": {
-        "violation_density": 0.008,
-        "complexity_score": 23,
-        "maintainability_index": 67
+      "analysis_time": 3.456,
+      "model_used": "claude-3-5-sonnet-20241022",
+      "cache_hit": false,
+      "file_size": 3456,
+      "line_count": 124,
+      "failure_report": null,
+      "claude_metrics": {
+        "duration_ms": 2341,
+        "duration_api_ms": 2100,
+        "num_turns": 1,
+        "total_cost_usd": 0.0042,
+        "session_id": "sess_123",
+        "input_tokens": 1500,
+        "output_tokens": 250,
+        "cache_creation_tokens": 0,
+        "cache_read_tokens": 500,
+        "model_usage": {},
+        "is_error": false,
+        "permission_denials": [],
+        "uuid": "uuid-123"
       }
     }
   ],
-  "rules": [
-    {
-      "id": "default-fallback",
-      "file": "default-fallback.md",
-      "title": "Default Value Fallback Detection",
-      "description": "Detects functions that return default values when primary data is unavailable",
-      "severity": "critical",
-      "category": "reliability",
-      "violations_found": 12,
-      "files_affected": 8,
-      "effectiveness": 0.89,
-      "metadata": {
-        "created_at": "2024-01-01T00:00:00Z",
-        "updated_at": "2024-01-15T10:00:00Z",
-        "author": "antipattern-guard",
-        "version": "1.2"
-      }
-    }
-  ],
-  "errors": [
-    {
-      "type": "file_processing_error",
-      "file_path": "src/corrupted_file.py",
-      "error_message": "File encoding could not be determined",
-      "timestamp": "2024-01-15T14:30:20.456Z",
-      "recoverable": false
-    }
-  ],
-  "warnings": [
-    {
-      "type": "performance_warning",
-      "message": "File processing took longer than expected",
-      "file_path": "src/large_file.py",
-      "processing_time_ms": 8742,
-      "threshold_ms": 5000,
-      "timestamp": "2024-01-15T14:30:18.123Z"
-    }
-  ]
+  "total_time": 45.234,
+  "total_violations": 25,
+  "timestamp": "2024-01-15T14:30:25.123456",
+  "version": "0.0.2",
+  "interruption_info": null
 }
 ```
 
-### JSONフィールド仕様
-
-#### Metadata Section
-```json
-"metadata": {
-  "tool_name": "string",           // ツール名
-  "tool_version": "string",        // ツールバージョン
-  "analysis_id": "uuid",           // 分析セッション ID
-  "timestamp": "ISO8601",          // 分析完了時刻
-  "duration_ms": "number",         // 総実行時間（ミリ秒）
-  "configuration": "object"        // 使用された設定
-}
-```
-
-#### Violation Object
+#### 中断時の出力（interruption_info付き）
 ```json
 {
-  "id": "uuid",                    // 違反固有ID
-  "file_path": "string",           // ファイルパス（絶対）
-  "relative_path": "string",       // 相対パス
-  "rule_id": "string",             // ルール識別子
-  "severity": "critical|warning|info", // 重要度
-  "location": {
-    "start_line": "number",        // 開始行
-    "end_line": "number",          // 終了行
-    "start_column": "number",      // 開始列
-    "end_column": "number",        // 終了列
-    "function_name": "string",     // 関数名（該当する場合）
-    "class_name": "string"         // クラス名（該当する場合）
-  },
-  "analysis": {
-    "confidence": "number",        // 信頼度（0-1）
-    "reasoning": "string",         // 検出理由
-    "impact": "string"            // 影響度説明
-  },
-  "recommendations": "array"       // 修正推奨事項
+  "files": [...],
+  "total_time": 30.5,
+  "total_violations": 15,
+  "timestamp": "2024-01-15T14:30:25.123456",
+  "version": "0.0.2",
+  "interruption_info": {
+    "status": "interrupted",
+    "reason": "User requested cancellation",
+    "completed_files": 8,
+    "total_files": 25,
+    "timestamp": "2024-01-15T14:30:25.123456"
+  }
+}
+```
+
+#### 分析失敗レポート付きの出力
+```json
+{
+  "files": [
+    {
+      "file_path": "/path/to/src/data_processor.py",
+      "violations": [],
+      "analysis_time": 5.2,
+      "model_used": "claude-3-5-sonnet-20241022",
+      "cache_hit": false,
+      "file_size": 2048,
+      "line_count": 89,
+      "failure_report": {
+        "total_rules": 5,
+        "successful_rules": 3,
+        "failed_rules": [
+          ["rule-001", "Claude API rate limit exceeded"],
+          ["rule-003", "Rule definition parsing failed"]
+        ]
+      },
+      "claude_metrics": {...}
+    }
+  ],
+  "total_time": 45.234,
+  "total_violations": 0,
+  "timestamp": "2024-01-15T14:30:25.123456",
+  "version": "0.0.2",
+  "interruption_info": null
+}
+```
+
+### JSONフィールド仕様（実装モデル準拠）
+
+#### AnalysisResult オブジェクト（トップレベル）
+```json
+{
+  "files": "array",                // FileAnalysisResultの配列
+  "total_time": "number",          // 総実行時間（秒）
+  "total_violations": "number",    // 総違反数
+  "timestamp": "ISO8601",          // 分析実行時刻
+  "version": "string",             // バージョン（例: "0.0.2"）
+  "interruption_info": "object|null" // 中断情報（通常null）
+}
+```
+
+#### FileAnalysisResult オブジェクト
+```json
+{
+  "file_path": "string",           // ファイルパス（Path型から変換）
+  "violations": "array",           // Violationオブジェクトの配列
+  "analysis_time": "number",       // 分析実行時間（秒）
+  "model_used": "string",          // 使用モデル名
+  "cache_hit": "boolean",          // キャッシュヒットの有無
+  "file_size": "number",           // ファイルサイズ（バイト）
+  "line_count": "number",          // 行数
+  "failure_report": "object|null", // 分析失敗レポート
+  "claude_metrics": "object|null"  // Claude実行メトリクス
+}
+```
+
+#### Violation オブジェクト
+```json
+{
+  "rule_id": "string",             // ルールID
+  "severity": "critical|high|medium|low", // 重要度（Severity enum）
+  "line": "number",                // 行番号（0は不明）
+  "column": "number",              // 列番号（0は不明）
+  "message": "string",             // 違反内容の説明
+  "code_snippet": "string",        // 問題となるコード（matched_textのエイリアス）
+  "suggestion": "string",          // 改善提案
+  "confidence": "number"           // 信頼度（0.0-1.0）
+}
+```
+
+#### ClaudeExecutionMetrics オブジェクト
+```json
+{
+  "duration_ms": "number",         // 総実行時間（ミリ秒）
+  "duration_api_ms": "number",     // API通信時間（ミリ秒）
+  "num_turns": "number",           // 対話ターン数
+  "total_cost_usd": "number",      // 総コスト（USD）
+  "session_id": "string",          // セッションID
+  "input_tokens": "number",        // 入力トークン数
+  "output_tokens": "number",       // 出力トークン数
+  "cache_creation_tokens": "number", // キャッシュ作成トークン数
+  "cache_read_tokens": "number",   // キャッシュ読み取りトークン数
+  "model_usage": "object",         // モデル別使用統計
+  "is_error": "boolean",           // エラー発生の有無
+  "permission_denials": "array",   // 権限拒否一覧
+  "uuid": "string"                  // 実行UUID
+}
+```
+
+#### AnalysisFailureReport オブジェクト
+```json
+{
+  "total_rules": "number",          // 総ルール数
+  "successful_rules": "number",     // 成功ルール数
+  "failed_rules": "array"           // 失敗ルール詳細 [[rule_id, error_message], ...]
 }
 ```
 

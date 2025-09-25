@@ -358,11 +358,12 @@ class FileAnalysisResult(BaseModel):
     # Claude CLI メトリクス（新規追加）
     claude_metrics: Optional['ClaudeExecutionMetrics'] = Field(None, description="Claude実行詳細")
 
-    class Config:
+    model_config = ConfigDict(
         # Path型のJSON対応
-        json_encoders = {
+        json_encoders={
             Path: str
         }
+    )
 
 class ClaudeExecutionMetrics(BaseModel):
     """Claude CLI実行メトリクス"""
@@ -453,12 +454,13 @@ class AnalysisResult(BaseModel):
             if f.claude_metrics
         )
 
-    class Config:
+    model_config = ConfigDict(
         # 自動JSON出力対応
-        json_encoders = {
+        json_encoders={
             datetime: lambda v: v.isoformat(),
             Path: str
         }
+    )
 
     def display_rich(self, console: Optional['Console'] = None) -> None:
         """リッチフォーマットでコンソール出力"""
