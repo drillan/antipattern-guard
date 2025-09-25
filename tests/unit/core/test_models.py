@@ -290,7 +290,7 @@ class TestProjectConfig:
     def test_default_values(self):
         """デフォルト値のテスト"""
         config = ProjectConfig()
-        assert config.version == "0.0.1"
+        assert config.version == "0.0.2"
         assert config.model is None
         assert config.prompts is None
         assert isinstance(config.rules, RulesConfig)
@@ -329,7 +329,7 @@ class TestProjectConfig:
         """to_yaml_dict基本テスト"""
         config = ProjectConfig()
         data = config.to_yaml_dict()
-        assert data["version"] == "0.0.1"
+        assert data["version"] == "0.0.2"
         assert "model" not in data  # デフォルトはNoneなので含まれない
         assert "prompts" not in data  # with_prompts=Falseなので含まれない
         assert "rules" in data
@@ -365,7 +365,7 @@ class TestProjectConfig:
         """辞書からの生成テスト"""
         data = VALID_CONFIGS["minimal"]
         config = ProjectConfig(**data)
-        assert config.version == "0.0.1"
+        assert config.version == "0.0.2"
 
     def test_invalid_from_dict(self):
         """無効な辞書からの生成テスト"""

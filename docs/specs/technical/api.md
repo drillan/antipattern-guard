@@ -9,7 +9,7 @@ antipattern-guard のCLI API仕様を定義します。typerベースの型安�
 ### メインコマンド
 
 ```bash
-apg [GLOBAL_OPTIONS] COMMAND [COMMAND_OPTIONS] [ARGUMENTS]
+antipattern [GLOBAL_OPTIONS] COMMAND [COMMAND_OPTIONS] [ARGUMENTS]
 ```
 
 ### グローバルオプション
@@ -18,7 +18,7 @@ apg [GLOBAL_OPTIONS] COMMAND [COMMAND_OPTIONS] [ARGUMENTS]
 |-----------|---|-----------|------|
 | `--version` | - | - | バージョン情報を表示 |
 | `--help` | - | - | ヘルプを表示 |
-| `--config` | Path | `~/.apg/config.yaml` | 設定ファイルパス |
+| `--config` | Path | `~/.antipattern/config.yaml` | 設定ファイルパス |
 | `--verbose` / `-v` | bool | False | 詳細ログ出力 |
 | `--quiet` / `-q` | bool | False | 最小出力モード |
 
@@ -30,7 +30,7 @@ apg [GLOBAL_OPTIONS] COMMAND [COMMAND_OPTIONS] [ARGUMENTS]
 
 **使用法**:
 ```bash
-apg check [OPTIONS] PATH
+antipattern check [OPTIONS] PATH
 ```
 
 **引数**:
@@ -117,16 +117,16 @@ apg check [OPTIONS] PATH
 
 ```bash
 # デフォルト（JSON保存 + Rich出力）
-apg check src/ --rules .antipattern/rules/*.md
+antipattern check src/ --rules .antipattern/rules/*.md
 
 # 指定ファイルに保存（JSON保存 + Rich出力）
-apg check src/ --rules .antipattern/rules/*.md -o report.json
+antipattern check src/ --rules .antipattern/rules/*.md -o report.json
 
 # JSON保存のみ（CI/CD用）
-apg check src/ --rules .antipattern/rules/*.md --json-only
+antipattern check src/ --rules .antipattern/rules/*.md --json-only
 
 # Rich出力のみ（ファイル保存なし）
-apg check src/ --rules .antipattern/rules/*.md --no-save
+antipattern check src/ --rules .antipattern/rules/*.md --no-save
 ```
 
 ### 2. `init` - プロジェクト初期化コマンド
@@ -135,7 +135,7 @@ apg check src/ --rules .antipattern/rules/*.md --no-save
 
 **使用法**:
 ```bash
-apg init [OPTIONS]
+antipattern init [OPTIONS]
 ```
 
 **オプション**:
@@ -169,7 +169,7 @@ apg init [OPTIONS]
 
 2. **config.yaml生成**:
    ```yaml
-   version: "0.0.1"
+   version: "0.0.2"
    # model設定なし = Claude CLIのデフォルト値を使用（推奨）
    # model: "sonnet"  # 明示的に指定したい場合のみ記載（haiku/sonnet/opus）
 
@@ -216,25 +216,25 @@ apg init [OPTIONS]
 **使用例**:
 ```bash
 # 基本的な初期化
-apg init
+antipattern init
 
 # 対話式でモデルや設定を選択
-apg init --interactive
+antipattern init --interactive
 
 # サンプルルール付きで初期化
-apg init --with-samples
+antipattern init --with-samples
 
 # プロンプトファイルも生成
-apg init --with-prompts
+antipattern init --with-prompts
 
 # 既存設定を上書き
-apg init --force
+antipattern init --force
 
 # 出力例
 ✅ Created .antipattern directory structure
 ✅ Generated config.yaml with default settings
 ✅ Added .antipattern to .gitignore
-✅ Initialization complete! Run 'apg check --help' to get started.
+✅ Initialization complete! Run 'antipattern check --help' to get started.
 ```
 
 ### 3. `cache` - キャッシュ管理コマンド
@@ -243,7 +243,7 @@ apg init --force
 
 **使用法**:
 ```bash
-apg cache [SUBCOMMAND] [OPTIONS]
+antipattern cache [SUBCOMMAND] [OPTIONS]
 ```
 
 #### サブコマンド
@@ -251,7 +251,7 @@ apg cache [SUBCOMMAND] [OPTIONS]
 ##### `cache stats` - キャッシュ統計表示
 
 ```bash
-apg cache stats [OPTIONS]
+antipattern cache stats [OPTIONS]
 ```
 
 **オプション**:
@@ -263,7 +263,7 @@ apg cache stats [OPTIONS]
 **出力例**:
 ```json
 {
-  "cache_dir": "/home/user/.apg/cache",
+  "cache_dir": "/home/user/.antipattern/cache",
   "total_entries": 1250,
   "total_size": "45.2 MB",
   "hit_rate": 0.87,
@@ -275,7 +275,7 @@ apg cache stats [OPTIONS]
 ##### `cache clear` - キャッシュクリア
 
 ```bash
-apg cache clear [OPTIONS]
+antipattern cache clear [OPTIONS]
 ```
 
 **オプション**:
@@ -289,16 +289,16 @@ apg cache clear [OPTIONS]
 **使用例**:
 ```bash
 # 7日前より古いキャッシュをクリア
-apg cache clear --older-than 7d
+antipattern cache clear --older-than 7d
 
 # 全キャッシュをクリア（確認なし）
-apg cache clear --all --no-confirm
+antipattern cache clear --all --no-confirm
 ```
 
 ##### `cache prune` - キャッシュ最適化
 
 ```bash
-apg cache prune [OPTIONS]
+antipattern cache prune [OPTIONS]
 ```
 
 **オプション**:
@@ -314,7 +314,7 @@ apg cache prune [OPTIONS]
 
 **使用法**:
 ```bash
-apg config [SUBCOMMAND] [OPTIONS]
+antipattern config [SUBCOMMAND] [OPTIONS]
 ```
 
 #### サブコマンド
@@ -322,7 +322,7 @@ apg config [SUBCOMMAND] [OPTIONS]
 ##### `config show` - 現在の設定表示
 
 ```bash
-apg config show [OPTIONS]
+antipattern config show [OPTIONS]
 ```
 
 **オプション**:
@@ -335,7 +335,7 @@ apg config show [OPTIONS]
 ##### `config edit` - 設定編集
 
 ```bash
-apg config edit [OPTIONS]
+antipattern config edit [OPTIONS]
 ```
 
 **オプション**:
@@ -351,7 +351,7 @@ apg config edit [OPTIONS]
 
 **使用法**:
 ```bash
-apg rules [SUBCOMMAND] [OPTIONS]
+antipattern rules [SUBCOMMAND] [OPTIONS]
 ```
 
 #### サブコマンド
@@ -359,7 +359,7 @@ apg rules [SUBCOMMAND] [OPTIONS]
 ##### `rules validate` - ルール検証
 
 ```bash
-apg rules validate [OPTIONS] RULE_FILES...
+antipattern rules validate [OPTIONS] RULE_FILES...
 ```
 
 **引数**:
@@ -377,7 +377,7 @@ apg rules validate [OPTIONS] RULE_FILES...
 ##### `rules compress` - ルール圧縮テスト
 
 ```bash
-apg rules compress [OPTIONS] RULE_FILES...
+antipattern rules compress [OPTIONS] RULE_FILES...
 ```
 
 **オプション**:
@@ -581,7 +581,7 @@ Details: Command 'claude' not found. Please install: pip install claude-cli
 
 💡 Suggestion: Run: pip install claude-cli
 
-For help: apg --help
+For help: antipattern --help
 ```
 
 ## 設定ファイル連携
@@ -589,19 +589,19 @@ For help: apg --help
 ### 設定オプション優先順位
 
 1. **CLI引数** （最高優先度）
-2. **環境変数** (`APG_*`)
-3. **プロジェクト設定** (`./.apg/config.yaml`)
-4. **ユーザー設定** (`~/.apg/config.yaml`)
+2. **環境変数** (`ANTIPATTERN_*`)
+3. **プロジェクト設定** (`./.antipattern/config.yaml`)
+4. **ユーザー設定** (`~/.antipattern/config.yaml`)
 5. **デフォルト値** （最低優先度）
 
 ### 環境変数マッピング
 
 | CLI オプション | 環境変数 | 例 |
 |---------------|----------|---|
-| `--model` | `APG_MODEL` | `APG_MODEL=sonnet` |
-| `--system-prompt` | `APG_SYSTEM_PROMPT` | `APG_SYSTEM_PROMPT="You are..."` |
-| `--timeout` | `APG_TIMEOUT` | `APG_TIMEOUT=120` |
-| `--cache/--no-cache` | `APG_CACHE` | `APG_CACHE=false` |
+| `--model` | `ANTIPATTERN_MODEL` | `ANTIPATTERN_MODEL=sonnet` |
+| `--system-prompt` | `ANTIPATTERN_SYSTEM_PROMPT` | `ANTIPATTERN_SYSTEM_PROMPT="You are..."` |
+| `--timeout` | `ANTIPATTERN_TIMEOUT` | `ANTIPATTERN_TIMEOUT=120` |
+| `--cache/--no-cache` | `ANTIPATTERN_CACHE` | `ANTIPATTERN_CACHE=false` |
 
 ## CLI開発仕様
 
@@ -614,7 +614,7 @@ from pathlib import Path
 from enum import Enum
 
 app = typer.Typer(
-    name="apg",
+    name="antipattern",
     help="AI時代のアンチパターン検出システム",
     no_args_is_help=True,
     add_completion=False  # 初期版では無効

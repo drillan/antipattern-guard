@@ -7,6 +7,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from pydantic import BaseModel, Field, field_validator, ValidationInfo
 
+from .. import __version__
+
 
 class PromptsConfig(BaseModel):
     """プロンプト設定"""
@@ -73,7 +75,7 @@ class ModelsConfig(BaseModel):
 class ProjectConfig(BaseModel):
     """プロジェクト設定（.antipattern/config.yaml）"""
 
-    version: str = Field(default="0.0.1", description="バージョン")
+    version: str = Field(default_factory=lambda: __version__, description="バージョン")
     model: Optional[str] = Field(
         None,
         pattern="^(haiku|sonnet|opus)$",
@@ -354,7 +356,7 @@ class AnalysisResult(BaseModel):
     timestamp: datetime = Field(
         default_factory=datetime.now, description="分析実行時刻"
     )
-    version: str = Field(default="0.0.1", description="バージョン")
+    version: str = Field(default_factory=lambda: __version__, description="バージョン")
     interruption_info: Optional[Dict[str, Any]] = Field(None, description="中断情報")
 
     @property
@@ -426,7 +428,7 @@ class CacheEntry(BaseModel):
     accessed_at: datetime = Field(
         default_factory=datetime.now, description="最終アクセス日時"
     )
-    version: str = Field(default="0.0.1", description="バージョン")
+    version: str = Field(default_factory=lambda: __version__, description="バージョン")
     file_size: int = Field(ge=0, description="ファイルサイズ（バイト）")
     rules_size: int = Field(ge=0, description="ルールサイズ（バイト）")
 

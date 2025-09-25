@@ -76,34 +76,34 @@ antipattern-guard プロジェクトにおけるサンプルディレクトリ (
 #### 機能完全性テスト
 ```bash
 # Must Have機能の動作確認
-apg check samples/user_manager.py --rules samples/rules/fallback-to-defaults.md
+antipattern check samples/user_manager.py --rules samples/rules/fallback-to-defaults.md
 # → 期待: DRY違反・フォールバック処理を検出
 
-apg check samples/ --rules samples/rules/*.md --recursive
+antipattern check samples/ --rules samples/rules/*.md --recursive
 # → 期待: 全サンプルファイルで複数違反を検出
 ```
 
 #### パフォーマンステスト
 ```bash
 # 非機能要件の実測
-time apg check samples/user_manager.py --rules samples/rules/fallback-to-defaults.md
+time antipattern check samples/user_manager.py --rules samples/rules/fallback-to-defaults.md
 # → 期待: 15秒以内完了
 
-time apg check samples/ --rules samples/rules/*.md --recursive
+time antipattern check samples/ --rules samples/rules/*.md --recursive
 # → 期待: 6ファイル×3ルール=18分析を2分以内完了
 ```
 
 #### 出力品質テスト
 ```bash
 # Rich出力 + JSON保存の統合テスト
-apg check samples/ --rules samples/rules/fallback-to-defaults.md
+antipattern check samples/ --rules samples/rules/fallback-to-defaults.md
 # → 期待:
 #   1. 美しいRich出力の表示
 #   2. .antipattern/results/にJSON自動保存
 #   3. Claude CLIメトリクスの記録
 
 # JSON-onlyモードのテスト
-apg check samples/ --rules samples/rules/fallback-to-defaults.md --json-only
+antipattern check samples/ --rules samples/rules/fallback-to-defaults.md --json-only
 # → 期待: 構造化されたJSON出力のみ
 ```
 

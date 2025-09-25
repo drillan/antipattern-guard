@@ -77,7 +77,7 @@ antipattern-guard/
 # src/antipattern_guard/__init__.py
 """antipattern-guard: AI時代のアンチパターン検出システム"""
 
-__version__ = "0.0.1"
+__version__ = "0.0.2"
 __author__ = "antipattern-guard team"
 
 from .core.models import AnalysisResult, Violation
@@ -109,7 +109,7 @@ from .utils.logging import setup_logging
 from .core.orchestrator import AnalysisOrchestrator
 
 app = typer.Typer(
-    name="apg",
+    name="antipattern",
     help="AI時代のアンチパターン検出システム",
     no_args_is_help=True
 )
@@ -215,7 +215,7 @@ if __name__ == "__main__":
 ```
 
 **受け入れ条件**:
-- `apg check --help` が正常に動作
+- `antipattern check --help` が正常に動作
 - 引数・オプションの型チェックが機能
 - エラー時の適切な終了コード
 
@@ -411,7 +411,7 @@ class AnalysisResult(BaseModel):
     total_time: float = Field(ge=0.0, description="総実行時間（秒）")
     total_violations: int = Field(ge=0, description="総違反数")
     timestamp: datetime = Field(default_factory=datetime.now, description="分析実行時刻")
-    version: str = Field(default="0.0.1", description="バージョン")
+    version: str = Field(default="0.0.2", description="バージョン")
     interruption_info: Optional[Dict[str, Any]] = Field(None, description="中断情報")
 
     @property
@@ -1628,7 +1628,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "antipattern-guard"
-version = "0.0.1"
+version = "0.0.2"
 description = "AI時代のアンチパターン検出システム"
 authors = [{name = "antipattern-guard team"}]
 dependencies = [
@@ -1640,7 +1640,7 @@ dependencies = [
 requires-python = ">=3.12"
 
 [project.scripts]
-apg = "antipattern_guard.cli:main"
+antipattern = "antipattern_guard.cli:main"
 
 [tool.ruff]
 select = ["E", "F", "I", "N", "W", "UP"]

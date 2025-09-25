@@ -169,7 +169,7 @@ class TestDataBuilder:
         """ProjectConfig用のテストデータ生成"""
         base_config = {
             "name": kwargs.get("name", "test_project"),
-            "version": kwargs.get("version", "0.0.1"),
+            "version": kwargs.get("version", "0.0.2"),
             "description": kwargs.get("description", "Test project"),
             "models": TestDataBuilder.create_models_config(),
             "rules": TestDataBuilder.create_rules_config(),

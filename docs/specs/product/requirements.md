@@ -19,7 +19,7 @@
 **概要**: .antipatternディレクトリと初期設定の生成
 
 **詳細要件**:
-- **コマンド**: `apg init`
+- **コマンド**: `antipattern init`
 - **ディレクトリ生成**: `.antipattern`以下の必要な構造を作成
 - **設定生成**: デフォルト`config.yaml`の作成
 - **サンプル配置**: `--with-samples`でサンプルルール配置
@@ -28,7 +28,7 @@
 **受け入れ条件**:
 ```bash
 # 初期化実行
-apg init
+antipattern init
 
 # 期待される結果
 ✅ .antipattern/config.yaml 作成
@@ -37,11 +37,11 @@ apg init
 ✅ .gitignoreに.antipattern/の適切なエントリ追加
 
 # 再実行時（既存がある場合）
-apg init
+antipattern init
 ⚠️ .antipattern already exists. Use --force to overwrite.
 
 # 強制上書き
-apg init --force
+antipattern init --force
 ✅ Overwriting existing configuration...
 ```
 
@@ -58,7 +58,7 @@ apg init --force
 **受け入れ条件**:
 ```bash
 # 基本実行
-apg check myfile.py --rules rules.md
+antipattern check myfile.py --rules rules.md
 
 # 実行時間：15秒以内
 # 出力形式：標準JSON schema準拠
@@ -102,10 +102,10 @@ apg check myfile.py --rules rules.md
 **受け入れ条件**:
 ```bash
 # ディレクトリ分析
-apg check src/ --rules rules.md --recursive
+antipattern check src/ --rules rules.md --recursive
 
 # Python拡張子のみ
-apg check src/ --rules rules.md --include "*.py"
+antipattern check src/ --rules rules.md --include "*.py"
 
 # 処理時間：100ファイルで25分以内
 # 並列度：CPU数に応じて自動調整
@@ -124,7 +124,7 @@ apg check src/ --rules rules.md --include "*.py"
 **受け入れ条件**:
 ```bash
 # 複数ルールファイル
-apg check myfile.py --rules rule1.md rule2.md rule3.md
+antipattern check myfile.py --rules rule1.md rule2.md rule3.md
 
 # 圧縮効果：元サイズの9%以下に圧縮
 # キャッシュヒット：90%以上で1秒以内応答
@@ -162,15 +162,15 @@ apg check myfile.py --rules rule1.md rule2.md rule3.md
 **受け入れ条件**:
 ```bash
 # デフォルト（JSON保存 + Rich表示）
-apg check myfile.py --rules rules.md
+antipattern check myfile.py --rules rules.md
 # → .antipattern/results/に保存 + Rich出力
 
 # JSON保存のみ（CI/CD用）
-apg check myfile.py --rules rules.md --json-only
+antipattern check myfile.py --rules rules.md --json-only
 # → JSON保存のみ、Rich出力なし
 
 # Rich表示のみ
-apg check myfile.py --rules rules.md --no-save
+antipattern check myfile.py --rules rules.md --no-save
 # → ファイル保存なし、Rich出力のみ
 ```
 
@@ -187,15 +187,15 @@ apg check myfile.py --rules rules.md --no-save
 **受け入れ条件**:
 ```bash
 # ヘルプ表示
-apg --help
-apg check --help
+antipattern --help
+antipattern check --help
 
 # 型エラー検出
-apg check myfile.py --timeout invalid
+antipattern check myfile.py --timeout invalid
 # → "Error: Invalid value for '--timeout': invalid is not a valid float"
 
 # 必須パラメータ検証
-apg check
+antipattern check
 # → "Error: Missing argument 'PATH'"
 ```
 
@@ -245,20 +245,20 @@ JSONフォーマットで結果を返してください。
 #### F007-2: システムプロンプト設定
 ```bash
 # コマンドライン指定
-apg check myfile.py --rules rules.md --system-prompt "あなたは金融システムの専門家です"
+antipattern check myfile.py --rules rules.md --system-prompt "あなたは金融システムの専門家です"
 
 # ファイルから読み込み
-apg check myfile.py --rules rules.md --system-prompt-file system.txt
+antipattern check myfile.py --rules rules.md --system-prompt-file system.txt
 
 # 設定ファイル指定
-# ~/.apg/config.yaml
+# ~/.antipattern/config.yaml
 system_prompt: "あなたはセキュリティ専門家です"
 ```
 
 #### F007-3: プロンプトテンプレート
 ```bash
 # カスタムテンプレート使用
-apg check myfile.py --rules rules.md --template security-focused
+antipattern check myfile.py --rules rules.md --template security-focused
 
 # テンプレート変数
 # template: "分析対象: {file_name}\nコード: {content}\nルール: {rules}"
@@ -267,7 +267,7 @@ apg check myfile.py --rules rules.md --template security-focused
 #### F007-4: プロンプトファイル自動生成
 ```bash
 # デフォルトプロンプトファイルを生成
-apg init --with-prompts
+antipattern init --with-prompts
 
 # 生成されるファイル:
 # .antipattern/prompts/system.md
@@ -322,12 +322,12 @@ model_configs = {
 **受け入れ条件**:
 ```bash
 # デフォルト動作（推奨）- Claude CLIのデフォルトモデル使用
-apg check myfile.py --rules rules.md
+antipattern check myfile.py --rules rules.md
 
 # 明示的なモデル指定
-apg check myfile.py --rules rules.md --model haiku
-apg check myfile.py --rules rules.md --model sonnet
-apg check myfile.py --rules rules.md --model opus
+antipattern check myfile.py --rules rules.md --model haiku
+antipattern check myfile.py --rules rules.md --model sonnet
+antipattern check myfile.py --rules rules.md --model opus
 
 # パフォーマンス要件
 # デフォルト: Claude CLIに依存（現在はOpus相当）
@@ -359,9 +359,9 @@ apg check myfile.py --rules rules.md --model opus
 
 ```bash
 # キャッシュ管理コマンド
-apg cache clear        # キャッシュクリア
-apg cache stats        # キャッシュ統計
-apg cache prune --days 7  # 7日前のキャッシュ削除
+antipattern cache clear        # キャッシュクリア
+antipattern cache stats        # キャッシュ統計
+antipattern cache prune --days 7  # 7日前のキャッシュ削除
 ```
 
 ### F011: .antipatternディレクトリ管理機能
@@ -392,14 +392,14 @@ apg cache prune --days 7  # 7日前のキャッシュ削除
 **受け入れ条件**:
 ```bash
 # 初回実行時に.antipatternディレクトリ自動作成
-apg check src/ --rules .antipattern/rules/*.md
+antipattern check src/ --rules .antipattern/rules/*.md
 
 # デフォルトで結果を自動保存（.antipattern/results/）
-apg check src/ --rules rules.md
+antipattern check src/ --rules rules.md
 # → .antipattern/results/2025-09-25/14-30-00_analysis.json に保存
 
 # 保存しない場合は明示的にオプション指定
-apg check src/ --rules rules.md --no-save
+antipattern check src/ --rules rules.md --no-save
 ```
 
 ## 非機能要件

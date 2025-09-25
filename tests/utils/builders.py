@@ -145,7 +145,7 @@ class TestDataScenarios:
         """最小限の設定データ"""
         return {
             "name": "minimal_project",
-            "version": "0.0.1",
+            "version": "0.0.2",
             "models": {
                 "provider": "openai",
                 "model_name": "gpt-4",
@@ -156,7 +156,7 @@ class TestDataScenarios:
     def invalid_config_missing_required() -> dict[str, Any]:
         """必須フィールドが欠けている無効な設定"""
         return {
-            "version": "0.0.1",
+            "version": "0.0.2",
             # nameフィールドが欠けている
         }
 
@@ -165,7 +165,7 @@ class TestDataScenarios:
         """型が間違っている無効な設定"""
         return {
             "name": 123,  # should be string
-            "version": "0.0.1",
+            "version": "0.0.2",
             "models": {
                 "provider": "openai",
                 "model_name": "gpt-4",
@@ -179,7 +179,7 @@ class TestDataScenarios:
         """環境変数でオーバーライドされることを想定した設定"""
         return {
             "name": "env_test_project",
-            "version": "0.0.1",
+            "version": "0.0.2",
             "models": {
                 "provider": "${ANTIPATTERN_MODEL_PROVIDER}",
                 "model_name": "${ANTIPATTERN_MODEL_NAME}",

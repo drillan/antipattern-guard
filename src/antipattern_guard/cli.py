@@ -9,6 +9,7 @@ import typer
 from rich.console import Console
 from click.exceptions import Exit as ClickExit
 
+from . import __version__
 from .commands.init import init_command
 from .core.cache import AnalysisCache
 from .core.exceptions import AnalysisError, ClaudeAnalysisError
@@ -23,14 +24,11 @@ logging.basicConfig(
 
 # Typerアプリケーション初期化
 app = typer.Typer(
-    name="apg",
+    name="antipattern",
     help="AI時代のアンチパターン検出システム",
     no_args_is_help=True,
     add_completion=False,  # 初期版では無効
 )
-
-# バージョン情報
-__version__ = "0.0.1"
 
 
 def version_callback(value: bool) -> None:
@@ -56,12 +54,12 @@ def main(
     Claude CLIを基盤とした高速・高精度なコード分析ツールです。
 
     基本使用法:
-        apg init              プロジェクトを初期化
-        apg check <path>      ファイル/ディレクトリを分析（未実装）
-        apg cache stats       キャッシュ統計を表示（未実装）
+        antipattern init              プロジェクトを初期化
+        antipattern check <path>      ファイル/ディレクトリを分析（未実装）
+        antipattern cache stats       キャッシュ統計を表示（未実装）
 
     詳細はコマンドごとのヘルプを参照:
-        apg init --help
+        antipattern init --help
     """
     pass
 
@@ -203,16 +201,16 @@ def check_command(
 
     Examples:
         # 単一ファイル分析
-        apg check myfile.py --rules rules.md
+        antipattern check myfile.py --rules rules.md
 
         # ディレクトリ分析
-        apg check src/ --rules rules/*.md --recursive
+        antipattern check src/ --rules rules/*.md --recursive
 
         # モデル指定
-        apg check src/ --rules rules.md --model sonnet
+        antipattern check src/ --rules rules.md --model sonnet
 
         # JSON出力のみ
-        apg check src/ --rules rules.md --json-only
+        antipattern check src/ --rules rules.md --json-only
     """
 
     # デバッグモード設定
@@ -222,7 +220,7 @@ def check_command(
     # バリデーション
     if not rules:
         typer.echo("❌ エラー: --rules オプションは必須です", err=True)
-        typer.echo("使用法: apg check <path> --rules <rule_file>", err=True)
+        typer.echo("使用法: antipattern check <path> --rules <rule_file>", err=True)
         raise typer.Exit(1)
 
     # モデル検証

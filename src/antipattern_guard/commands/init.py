@@ -44,11 +44,11 @@ def init_command(
     """プロジェクトを初期化し、.antipatternディレクトリ構造を作成します。
 
     基本使用法:
-        apg init
+        antipattern init
 
     オプション使用例:
-        apg init --with-samples --with-prompts
-        apg init --force
+        antipattern init --with-samples --with-prompts
+        antipattern init --force
     """
     try:
         # 対話式モードのチェック
@@ -124,7 +124,7 @@ def init_command(
         # 完了メッセージ
         typer.echo("")
         typer.secho(
-            "✅ Initialization complete! Run 'apg check --help' to get started.",
+            "✅ Initialization complete! Run 'antipattern check --help' to get started.",
             fg=typer.colors.GREEN,
             bold=True,
         )
@@ -134,7 +134,7 @@ def init_command(
         typer.echo("📚 Next steps:")
         typer.echo("   1. Add your antipattern rules to .antipattern/rules/")
         typer.echo(
-            "   2. Run: apg check <file_or_directory> --rules .antipattern/rules/*.md"
+            "   2. Run: antipattern check <file_or_directory> --rules .antipattern/rules/*.md"
         )
         if with_prompts:
             typer.echo("   3. Customize prompts in .antipattern/prompts/")

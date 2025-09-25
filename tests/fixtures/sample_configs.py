@@ -8,7 +8,7 @@ from typing import Any
 VALID_CONFIGS: dict[str, dict[str, Any]] = {
     "minimal": {
         "name": "test_project",
-        "version": "0.0.1",
+        "version": "0.0.2",
         "models": {
             "provider": "openai",
             "model_name": "gpt-4",
@@ -73,7 +73,7 @@ VALID_CONFIGS: dict[str, dict[str, Any]] = {
 # 無効な設定サンプル
 INVALID_CONFIGS: dict[str, dict[str, Any]] = {
     "missing_name": {
-        "version": "0.0.1",
+        "version": "0.0.2",
         "models": {
             "provider": "openai",
             "model_name": "gpt-4",
@@ -81,11 +81,11 @@ INVALID_CONFIGS: dict[str, dict[str, Any]] = {
     },
     "missing_models": {
         "name": "test_project",
-        "version": "0.0.1",
+        "version": "0.0.2",
     },
     "invalid_type_name": {
         "name": 123,  # should be str
-        "version": "0.0.1",
+        "version": "0.0.2",
         "models": {
             "provider": "openai",
             "model_name": "gpt-4",
@@ -93,7 +93,7 @@ INVALID_CONFIGS: dict[str, dict[str, Any]] = {
     },
     "invalid_temperature": {
         "name": "test_project",
-        "version": "0.0.1",
+        "version": "0.0.2",
         "models": {
             "provider": "openai",
             "model_name": "gpt-4",
@@ -102,7 +102,7 @@ INVALID_CONFIGS: dict[str, dict[str, Any]] = {
     },
     "invalid_severity_levels": {
         "name": "test_project",
-        "version": "0.0.1",
+        "version": "0.0.2",
         "models": {
             "provider": "openai",
             "model_name": "gpt-4",
@@ -113,7 +113,7 @@ INVALID_CONFIGS: dict[str, dict[str, Any]] = {
     },
     "negative_ttl": {
         "name": "test_project",
-        "version": "0.0.1",
+        "version": "0.0.2",
         "models": {
             "provider": "openai",
             "model_name": "gpt-4",
@@ -124,7 +124,7 @@ INVALID_CONFIGS: dict[str, dict[str, Any]] = {
     },
     "invalid_output_format": {
         "name": "test_project",
-        "version": "0.0.1",
+        "version": "0.0.2",
         "models": {
             "provider": "openai",
             "model_name": "gpt-4",
@@ -147,7 +147,7 @@ EDGE_CASE_CONFIGS: dict[str, dict[str, Any]] = {
     },
     "very_long_name": {
         "name": "a" * 1000,  # very long string
-        "version": "0.0.1",
+        "version": "0.0.2",
         "models": {
             "provider": "openai",
             "model_name": "gpt-4",
@@ -155,7 +155,7 @@ EDGE_CASE_CONFIGS: dict[str, dict[str, Any]] = {
     },
     "zero_values": {
         "name": "test_project",
-        "version": "0.0.1",
+        "version": "0.0.2",
         "models": {
             "provider": "openai",
             "model_name": "gpt-4",
@@ -166,7 +166,7 @@ EDGE_CASE_CONFIGS: dict[str, dict[str, Any]] = {
     },
     "max_values": {
         "name": "test_project",
-        "version": "0.0.1",
+        "version": "0.0.2",
         "models": {
             "provider": "openai",
             "model_name": "gpt-4",
@@ -177,7 +177,7 @@ EDGE_CASE_CONFIGS: dict[str, dict[str, Any]] = {
     },
     "unicode_characters": {
         "name": "テスト🚀プロジェクト",
-        "version": "0.0.1",
+        "version": "0.0.2",
         "description": "絵文字と特殊文字: ñ, ü, ß, 中文, العربية",
         "models": {
             "provider": "openai",
@@ -199,7 +199,7 @@ ENV_VAR_CONFIGS: dict[str, dict[str, Any]] = {
     },
     "partial_env_vars": {
         "name": "static_name",
-        "version": "0.0.1",
+        "version": "0.0.2",
         "models": {
             "provider": "openai",
             "model_name": "gpt-4",
