@@ -1,0 +1,30 @@
+version: "0.0.1"
+
+# model設定なし = Claude CLIのデフォルト値を使用（推奨）
+# model: sonnet  # 明示的に指定したい場合のみ記載（haiku/sonnet/opus）
+
+# プロンプト設定（--with-prompts時に追加）
+prompts:
+  system: prompts/system.md       # システムプロンプト
+  detection: prompts/detection.md  # 検出指示
+  compression: prompts/compression.md  # 圧縮指示
+
+# ルール設定
+rules:
+  sources:
+    - ".antipattern/rules/*.md"
+    - ".antipattern/rules/*.yaml"
+  auto_discover: true
+
+# 出力設定
+output:
+  format: "json"
+  auto_save: true
+  rich_display: true
+  default_dir: ".antipattern/results"
+
+# キャッシュ設定
+cache:
+  enabled: true
+  ttl: 3600  # 秒
+  directory: ".antipattern/cache"

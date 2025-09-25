@@ -47,10 +47,18 @@ class PostValidator:
 
         # ANTIPATTERN: Duplicated HTML sanitization (also in validate_post_update and validate_comment)
         # Remove dangerous HTML tags
-        content = re.sub(r"<script[^>]*>.*?</script>", "", content, flags=re.IGNORECASE | re.DOTALL)
-        content = re.sub(r"<iframe[^>]*>.*?</iframe>", "", content, flags=re.IGNORECASE | re.DOTALL)
-        content = re.sub(r"<object[^>]*>.*?</object>", "", content, flags=re.IGNORECASE | re.DOTALL)
-        content = re.sub(r"<embed[^>]*>.*?</embed>", "", content, flags=re.IGNORECASE | re.DOTALL)
+        content = re.sub(
+            r"<script[^>]*>.*?</script>", "", content, flags=re.IGNORECASE | re.DOTALL
+        )
+        content = re.sub(
+            r"<iframe[^>]*>.*?</iframe>", "", content, flags=re.IGNORECASE | re.DOTALL
+        )
+        content = re.sub(
+            r"<object[^>]*>.*?</object>", "", content, flags=re.IGNORECASE | re.DOTALL
+        )
+        content = re.sub(
+            r"<embed[^>]*>.*?</embed>", "", content, flags=re.IGNORECASE | re.DOTALL
+        )
 
         # ANTIPATTERN: Duplicated tag validation (also in validate_post_update and validate_tag_list)
         if len(tags) > 10:  # Hardcoded limit
@@ -114,10 +122,18 @@ class PostValidator:
             errors.append("Content too long")
 
         # ANTIPATTERN: Duplicated HTML sanitization (identical to validate_new_post)
-        content = re.sub(r"<script[^>]*>.*?</script>", "", content, flags=re.IGNORECASE | re.DOTALL)
-        content = re.sub(r"<iframe[^>]*>.*?</iframe>", "", content, flags=re.IGNORECASE | re.DOTALL)
-        content = re.sub(r"<object[^>]*>.*?</object>", "", content, flags=re.IGNORECASE | re.DOTALL)
-        content = re.sub(r"<embed[^>]*>.*?</embed>", "", content, flags=re.IGNORECASE | re.DOTALL)
+        content = re.sub(
+            r"<script[^>]*>.*?</script>", "", content, flags=re.IGNORECASE | re.DOTALL
+        )
+        content = re.sub(
+            r"<iframe[^>]*>.*?</iframe>", "", content, flags=re.IGNORECASE | re.DOTALL
+        )
+        content = re.sub(
+            r"<object[^>]*>.*?</object>", "", content, flags=re.IGNORECASE | re.DOTALL
+        )
+        content = re.sub(
+            r"<embed[^>]*>.*?</embed>", "", content, flags=re.IGNORECASE | re.DOTALL
+        )
 
         # ANTIPATTERN: Duplicated tag validation (identical to validate_new_post)
         if len(tags) > 10:  # Hardcoded limit
@@ -154,7 +170,9 @@ class PostValidator:
 
         return len(errors) == 0, errors
 
-    def validate_comment(self, comment_text: str, author_email: str) -> tuple[bool, list[str]]:
+    def validate_comment(
+        self, comment_text: str, author_email: str
+    ) -> tuple[bool, list[str]]:
         """Validate blog comment"""
         errors = []
 
@@ -166,16 +184,28 @@ class PostValidator:
 
         # ANTIPATTERN: Duplicated HTML sanitization (identical to post validation)
         comment_text = re.sub(
-            r"<script[^>]*>.*?</script>", "", comment_text, flags=re.IGNORECASE | re.DOTALL
+            r"<script[^>]*>.*?</script>",
+            "",
+            comment_text,
+            flags=re.IGNORECASE | re.DOTALL,
         )
         comment_text = re.sub(
-            r"<iframe[^>]*>.*?</iframe>", "", comment_text, flags=re.IGNORECASE | re.DOTALL
+            r"<iframe[^>]*>.*?</iframe>",
+            "",
+            comment_text,
+            flags=re.IGNORECASE | re.DOTALL,
         )
         comment_text = re.sub(
-            r"<object[^>]*>.*?</object>", "", comment_text, flags=re.IGNORECASE | re.DOTALL
+            r"<object[^>]*>.*?</object>",
+            "",
+            comment_text,
+            flags=re.IGNORECASE | re.DOTALL,
         )
         comment_text = re.sub(
-            r"<embed[^>]*>.*?</embed>", "", comment_text, flags=re.IGNORECASE | re.DOTALL
+            r"<embed[^>]*>.*?</embed>",
+            "",
+            comment_text,
+            flags=re.IGNORECASE | re.DOTALL,
         )
 
         # ANTIPATTERN: Duplicated spam detection (identical to post validation)
@@ -251,10 +281,18 @@ class PostValidator:
             errors.append("Content is required")
 
         # ANTIPATTERN: Duplicated HTML sanitization (identical to other methods)
-        content = re.sub(r"<script[^>]*>.*?</script>", "", content, flags=re.IGNORECASE | re.DOTALL)
-        content = re.sub(r"<iframe[^>]*>.*?</iframe>", "", content, flags=re.IGNORECASE | re.DOTALL)
-        content = re.sub(r"<object[^>]*>.*?</object>", "", content, flags=re.IGNORECASE | re.DOTALL)
-        content = re.sub(r"<embed[^>]*>.*?</embed>", "", content, flags=re.IGNORECASE | re.DOTALL)
+        content = re.sub(
+            r"<script[^>]*>.*?</script>", "", content, flags=re.IGNORECASE | re.DOTALL
+        )
+        content = re.sub(
+            r"<iframe[^>]*>.*?</iframe>", "", content, flags=re.IGNORECASE | re.DOTALL
+        )
+        content = re.sub(
+            r"<object[^>]*>.*?</object>", "", content, flags=re.IGNORECASE | re.DOTALL
+        )
+        content = re.sub(
+            r"<embed[^>]*>.*?</embed>", "", content, flags=re.IGNORECASE | re.DOTALL
+        )
 
         return len(errors) == 0, errors
 
@@ -292,10 +330,18 @@ class PostValidator:
         """Sanitize content for safe display"""
 
         # ANTIPATTERN: Duplicated HTML sanitization (identical to validation methods)
-        content = re.sub(r"<script[^>]*>.*?</script>", "", content, flags=re.IGNORECASE | re.DOTALL)
-        content = re.sub(r"<iframe[^>]*>.*?</iframe>", "", content, flags=re.IGNORECASE | re.DOTALL)
-        content = re.sub(r"<object[^>]*>.*?</object>", "", content, flags=re.IGNORECASE | re.DOTALL)
-        content = re.sub(r"<embed[^>]*>.*?</embed>", "", content, flags=re.IGNORECASE | re.DOTALL)
+        content = re.sub(
+            r"<script[^>]*>.*?</script>", "", content, flags=re.IGNORECASE | re.DOTALL
+        )
+        content = re.sub(
+            r"<iframe[^>]*>.*?</iframe>", "", content, flags=re.IGNORECASE | re.DOTALL
+        )
+        content = re.sub(
+            r"<object[^>]*>.*?</object>", "", content, flags=re.IGNORECASE | re.DOTALL
+        )
+        content = re.sub(
+            r"<embed[^>]*>.*?</embed>", "", content, flags=re.IGNORECASE | re.DOTALL
+        )
 
         # Additional sanitization
         content = re.sub(r"<link[^>]*>", "", content, flags=re.IGNORECASE)

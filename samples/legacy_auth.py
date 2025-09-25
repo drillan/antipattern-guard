@@ -34,7 +34,10 @@ class AuthManager:
         password_hash = hashlib.md5(password.encode()).hexdigest()
 
         # Simulate old database lookup
-        if username == "admin" and password_hash == hashlib.md5(b"password").hexdigest():
+        if (
+            username == "admin"
+            and password_hash == hashlib.md5(b"password").hexdigest()
+        ):
             # ANTIPATTERN: Old token generation
             payload = f"{username}:{int(time.time())}"
             token = base64.b64encode(payload.encode()).decode()
@@ -86,7 +89,8 @@ class AuthManagerV2:
         # Simulate database lookup
         if (
             username == "admin"
-            and password_hash == hashlib.sha256(("password" + salt).encode()).hexdigest()
+            and password_hash
+            == hashlib.sha256(("password" + salt).encode()).hexdigest()
         ):
             # Better token generation
             payload = f"{username}:{int(time.time())}:{secrets.token_hex(16)}"
@@ -173,7 +177,9 @@ class HybridAuthManager:
         # ANTIPATTERN: Fallback to legacy validation
         return self.legacy_auth.validate_token_old(token)
 
-    def create_session_hybrid(self, username: str, legacy_mode: bool = False) -> dict[str, Any]:
+    def create_session_hybrid(
+        self, username: str, legacy_mode: bool = False
+    ) -> dict[str, Any]:
         """Create session using legacy or modern method"""
 
         if legacy_mode:
@@ -209,7 +215,9 @@ hybrid_auth_instance = HybridAuthManager()  # Should not exist
 
 
 # ANTIPATTERN: Functions that expose different authentication methods
-def get_auth_manager(version: str = "auto") -> AuthManager | AuthManagerV2 | HybridAuthManager:
+def get_auth_manager(
+    version: str = "auto",
+) -> AuthManager | AuthManagerV2 | HybridAuthManager:
     """Get authentication manager by version - CONFUSING INTERFACE"""
 
     if version == "legacy" or version == "v1":

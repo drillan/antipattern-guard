@@ -106,7 +106,9 @@ class UserManager:
             conn.close()
 
             # ANTIPATTERN: Duplicated logging pattern
-            logging.info(f"Profile updated successfully: user_id={user_id}, email={email}")
+            logging.info(
+                f"Profile updated successfully: user_id={user_id}, email={email}"
+            )
             return True
 
         except sqlite3.Error as e:
@@ -121,7 +123,9 @@ class UserManager:
                 conn.close()
             return False
 
-    def change_password(self, user_id: int, old_password: str, new_password: str) -> bool:
+    def change_password(
+        self, user_id: int, old_password: str, new_password: str
+    ) -> bool:
         """Change user password"""
 
         # ANTIPATTERN: Duplicated password hashing (same as in register_user)

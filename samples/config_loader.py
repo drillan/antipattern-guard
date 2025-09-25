@@ -17,9 +17,18 @@ class ConfigLoader:
     def __init__(self, config_path: str = "/etc/blog/config.yaml"):
         self.config_path = config_path
         self.default_config = {
-            "database": {"host": "localhost", "port": 5432, "name": "blog_db", "timeout": 30},
+            "database": {
+                "host": "localhost",
+                "port": 5432,
+                "name": "blog_db",
+                "timeout": 30,
+            },
             "cache": {"enabled": True, "ttl": 3600, "max_size": 1000},
-            "logging": {"level": "INFO", "file": "/var/log/blog.log", "max_size": 10485760},
+            "logging": {
+                "level": "INFO",
+                "file": "/var/log/blog.log",
+                "max_size": 10485760,
+            },
         }
 
     def load_config(self) -> dict[str, Any]:
@@ -59,7 +68,12 @@ class ConfigLoader:
         db_name = db_config.get("name") or os.getenv("DB_NAME") or "blog_db"
         db_timeout = db_config.get("timeout") or int(os.getenv("DB_TIMEOUT", "30"))
 
-        return {"host": db_host, "port": db_port, "name": db_name, "timeout": db_timeout}
+        return {
+            "host": db_host,
+            "port": db_port,
+            "name": db_name,
+            "timeout": db_timeout,
+        }
 
     def get_cache_settings(self) -> dict[str, Any]:
         """Get cache settings with implicit fallbacks"""
@@ -92,9 +106,13 @@ class ConfigLoader:
             log_config.get("level") or os.getenv("LOG_LEVEL") or "INFO"
         )  # Triple fallback without user knowledge
 
-        log_file = log_config.get("file") or os.getenv("LOG_FILE") or "/var/log/blog.log"
+        log_file = (
+            log_config.get("file") or os.getenv("LOG_FILE") or "/var/log/blog.log"
+        )
 
-        max_size = log_config.get("max_size") or int(os.getenv("LOG_MAX_SIZE", "10485760"))
+        max_size = log_config.get("max_size") or int(
+            os.getenv("LOG_MAX_SIZE", "10485760")
+        )
 
         return {"level": level, "file": log_file, "max_size": max_size}
 
@@ -140,7 +158,9 @@ class ConfigLoader:
             "timeout": api_config.get("timeout") or 30,
             "retry_count": api_config.get("retry_count") or 3,
             "rate_limit": api_config.get("rate_limit") or 100,
-            "api_key": api_config.get("api_key") or os.getenv("API_KEY") or "default_key",
+            "api_key": api_config.get("api_key")
+            or os.getenv("API_KEY")
+            or "default_key",
         }
 
     def get_feature_flags(self) -> dict[str, bool]:
@@ -165,13 +185,17 @@ class ConfigLoader:
         email_config = config.get("email", {})
 
         # ANTIPATTERN: Silent SMTP configuration fallbacks
-        smtp_host = email_config.get("smtp_host") or os.getenv("SMTP_HOST") or "localhost"
+        smtp_host = (
+            email_config.get("smtp_host") or os.getenv("SMTP_HOST") or "localhost"
+        )
 
         smtp_port = email_config.get("smtp_port") or int(os.getenv("SMTP_PORT", "587"))
 
         # ANTIPATTERN: Credentials with dangerous fallbacks
         username = (
-            email_config.get("username") or os.getenv("SMTP_USER") or "noreply@example.com"
+            email_config.get("username")
+            or os.getenv("SMTP_USER")
+            or "noreply@example.com"
         )  # Hardcoded fallback
 
         password = (
@@ -194,16 +218,24 @@ class ConfigLoader:
 
         # ANTIPATTERN: Security settings with weak fallbacks
         secret_key = (
-            security.get("secret_key") or os.getenv("SECRET_KEY") or "insecure_default_key_123"
+            security.get("secret_key")
+            or os.getenv("SECRET_KEY")
+            or "insecure_default_key_123"
         )  # Dangerous!
 
         jwt_secret = (
-            security.get("jwt_secret") or os.getenv("JWT_SECRET") or "jwt_default_secret"
+            security.get("jwt_secret")
+            or os.getenv("JWT_SECRET")
+            or "jwt_default_secret"
         )  # Dangerous!
 
         # ANTIPATTERN: Boolean security flags with permissive fallbacks
-        require_https = security.get("require_https") or False  # Should default to True!
-        allow_weak_passwords = security.get("allow_weak_passwords") or True  # Dangerous default!
+        require_https = (
+            security.get("require_https") or False
+        )  # Should default to True!
+        allow_weak_passwords = (
+            security.get("allow_weak_passwords") or True
+        )  # Dangerous default!
 
         return {
             "secret_key": secret_key,

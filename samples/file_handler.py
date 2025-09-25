@@ -50,7 +50,9 @@ class FileHandler:
             if available_bytes >= required_bytes:
                 break
 
-            print(f"Waiting for disk space: need {required_bytes}, have {available_bytes}")
+            print(
+                f"Waiting for disk space: need {required_bytes}, have {available_bytes}"
+            )
             time.sleep(5)  # Hardcoded sleep interval
 
         return True
@@ -134,7 +136,9 @@ class FileHandler:
 
                     # ANTIPATTERN: Hardcoded headers and timeout
                     headers = {"Authorization": "Bearer hardcoded_token_123"}
-                    response = requests.post(upload_url, files=files, headers=headers, timeout=30)
+                    response = requests.post(
+                        upload_url, files=files, headers=headers, timeout=30
+                    )
 
                 if response.status_code == 200:
                     return True
@@ -156,7 +160,11 @@ class FileHandler:
         """Wait for network connectivity"""
 
         # ANTIPATTERN: Hardcoded test endpoints
-        test_urls = ["http://google.com", "http://example.com", "http://httpbin.org/status/200"]
+        test_urls = [
+            "http://google.com",
+            "http://example.com",
+            "http://httpbin.org/status/200",
+        ]
 
         # ANTIPATTERN: Infinite loop waiting for network
         # If network never becomes available, this loops forever

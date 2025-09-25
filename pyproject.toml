@@ -1,20 +1,41 @@
 [project]
 name = "antipattern-guard"
 version = "0.0.1"
-description = "Add your description here"
+description = "AI時代のアンチパターン検出システム - Claude CLI基盤による高速・高精度なコード分析"
 readme = "README.md"
 authors = [
-    { name = "driller", email = "eleshis@gmail.com" }
+    { name = "antipattern-guard team", email = "eleshis@gmail.com" }
 ]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "typer[all]>=0.12.0",
+    "pydantic>=2.0.0",
+    "pyyaml>=6.0.0",
+    "rich>=13.0.0",
+]
 
 [project.scripts]
-antipattern-guard = "antipattern_guard:main"
+apg = "antipattern_guard.cli:run"
 
 [build-system]
 requires = ["uv_build>=0.8.15,<0.9.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "mypy>=1.18.2",
+    "ruff>=0.13.1",
+    "types-pyyaml>=6.0.12.20250915",
+    "pytest>=8.0.0",
+    "pytest-cov>=5.0.0",
+    "pytest-mock>=3.14.0",
+    "pytest-asyncio>=0.24.0",
+    "pytest-benchmark>=4.0.0",
+    "hypothesis>=6.100.0",
+    "factory-boy>=3.3.0",
+    "freezegun>=1.5.0",
+    "mutmut>=2.4.5",
+]
 
 [project.optional-dependencies]
 dev = [
@@ -33,3 +54,49 @@ docs = [
     "sphinx-rtd-theme>=3.0.2",
     "sphinxcontrib-mermaid>=1.0.0",
 ]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+python_files = ["test_*.py", "*_test.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = [
+    "-ra",
+    "--strict-markers",
+    "--strict-config",
+    "--cov=antipattern_guard",
+    "--cov-branch",
+    "--cov-report=term-missing:skip-covered",
+    "--cov-report=html",
+    "--cov-report=xml",
+    "--cov-fail-under=0",
+]
+markers = [
+    "unit: Unit tests",
+    "integration: Integration tests",
+    "e2e: End-to-end tests",
+    "property: Property-based tests",
+    "slow: Tests that take > 1s to run",
+    "benchmark: Performance benchmark tests",
+]
+
+[tool.coverage.run]
+source = ["src"]
+branch = true
+parallel = true
+
+[tool.coverage.report]
+precision = 2
+show_missing = true
+skip_covered = true
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+]
+
+[tool.coverage.html]
+directory = ".coverage_html"
