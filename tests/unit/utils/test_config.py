@@ -17,6 +17,7 @@ import yaml
 
 from antipattern_guard.core.exceptions import ConfigurationError, FileWriteError
 from antipattern_guard.core.models import (
+    ExecutionConfig,
     ProjectConfig,
     PromptsConfig,
     ConfigGeneratorSettings,
@@ -78,10 +79,15 @@ class TestConfigGeneratorConfigGeneration:
 
     def test_generate_config_default(self, temp_generator):
         """デフォルト設定生成テスト"""
-        config = temp_generator.generate_config()
+        config = temp_generator.generate_config(
+            model="",
+            with_prompts=False,
+            max_workers=4,
+            valid_models=["haiku", "sonnet", "opus"]
+        )
 
         assert isinstance(config, ProjectConfig)
-        assert config.model is None  # デフォルトはNone
+        assert config.models.default is None  # デフォルトはNone（空文字列の場合）
         assert config.prompts is None
         assert config.models is not None
         assert config.models.valid == ["haiku", "sonnet", "opus"]
@@ -90,27 +96,42 @@ class TestConfigGeneratorConfigGeneration:
 
     def test_generate_config_with_model(self, temp_generator):
         """モデル指定での設定生成テスト"""
-        config = temp_generator.generate_config(model="sonnet")
+        config = temp_generator.generate_config(
+            model="sonnet",
+            with_prompts=False,
+            max_workers=4,
+            valid_models=["haiku", "sonnet", "opus"]
+        )
 
-        assert config.model == "sonnet"
+        assert config.models.default == "sonnet"
         assert config.prompts is None
         assert config.models is not None
         assert config.models.default == "sonnet"
 
     def test_generate_config_with_prompts(self, temp_generator):
         """プロンプト設定付き生成テスト"""
-        config = temp_generator.generate_config(with_prompts=True)
+        config = temp_generator.generate_config(
+            model="",
+            with_prompts=True,
+            max_workers=4,
+            valid_models=["haiku", "sonnet", "opus"]
+        )
 
-        assert config.model is None
+        assert config.models.default is None
         assert isinstance(config.prompts, PromptsConfig)
         assert config.models is not None
         assert config.models.default is None
 
     def test_generate_config_with_model_and_prompts(self, temp_generator):
         """全オプション指定での設定生成テスト"""
-        config = temp_generator.generate_config(model="opus", with_prompts=True)
+        config = temp_generator.generate_config(
+            model="opus",
+            with_prompts=True,
+            max_workers=4,
+            valid_models=["haiku", "sonnet", "opus"]
+        )
 
-        assert config.model == "opus"
+        assert config.models.default == "opus"
         assert isinstance(config.prompts, PromptsConfig)
         assert config.models is not None
         assert config.models.default == "opus"
@@ -120,13 +141,21 @@ class TestConfigGeneratorConfigGeneration:
         self, mock_prompts_config, temp_generator
     ):
         """PromptsConfig動的インポートテスト"""
-        mock_instance = Mock()
-        mock_prompts_config.return_value = mock_instance
+        from antipattern_guard.core.models import PromptsConfig
+        
+        # 実際のPromptsConfigインスタンスを作成
+        real_prompts = PromptsConfig()
+        mock_prompts_config.return_value = real_prompts
 
-        config = temp_generator.generate_config(with_prompts=True)
+        config = temp_generator.generate_config(
+            model="",
+            with_prompts=True,
+            max_workers=4,
+            valid_models=["haiku", "sonnet", "opus"]
+        )
 
         mock_prompts_config.assert_called_once()
-        assert config.prompts == mock_instance
+        assert config.prompts == real_prompts
 
 
 class TestConfigGeneratorConfigSaving:
@@ -145,7 +174,7 @@ class TestConfigGeneratorConfigSaving:
     def sample_config(self):
         """テスト用設定オブジェクト"""
         models = ModelsConfig(valid=["haiku", "sonnet", "opus"], default="sonnet")
-        return ProjectConfig(model="sonnet", prompts=None, models=models)
+        return ProjectConfig(prompts=None, models=models)
 
     def test_save_config_new_file(self, temp_generator, sample_config):
         """新規ファイル保存テスト"""
@@ -153,7 +182,7 @@ class TestConfigGeneratorConfigSaving:
 
         assert temp_generator.config_path.exists()
         content = temp_generator.config_path.read_text(encoding="utf-8")
-        assert "model: sonnet" in content
+        assert "default: sonnet" in content
         assert 'version: "0.0.2"' in content
 
     def test_save_config_existing_file_without_force(
@@ -178,35 +207,36 @@ class TestConfigGeneratorConfigSaving:
 
         assert temp_generator.config_path.exists()
         content = temp_generator.config_path.read_text(encoding="utf-8")
-        assert "model: sonnet" in content
+        assert "default: sonnet" in content
         assert "existing content" not in content
 
     def test_save_config_with_prompts(self, temp_generator):
         """プロンプト設定付き保存テスト"""
         prompts_config = PromptsConfig()
         models = ModelsConfig(valid=["haiku", "sonnet", "opus"], default="haiku")
-        config = ProjectConfig(model="haiku", prompts=prompts_config, models=models)
+        config = ProjectConfig(prompts=prompts_config, models=models)
 
         temp_generator.save_config(config)
 
         content = temp_generator.config_path.read_text(encoding="utf-8")
-        assert "model: haiku" in content
+        assert "models:" in content
+        assert "default: haiku" in content
         assert "prompts:" in content
         assert "system: " in content
         assert "detection: " in content
 
     def test_save_config_none_model(self, temp_generator):
         """Noneモデル設定での保存テスト"""
-        models = ModelsConfig(valid=["haiku", "sonnet", "opus"], default="sonnet")
-        config = ProjectConfig(model=None, prompts=None, models=models)
+        models = ModelsConfig(valid=["haiku", "sonnet", "opus"], default=None)
+        config = ProjectConfig(prompts=None, models=models)
 
         temp_generator.save_config(config)
 
         content = temp_generator.config_path.read_text(encoding="utf-8")
-        assert "# model設定なし = Claude CLIのデフォルト値を使用（推奨）" in content
-        assert "# model: sonnet" in content  # コメントアウトされた例
+        assert "default: null" in content  # デフォルトモデルがnull
+        assert "# CLIデフォルトを使用" in content  # コメントで説明  # コメントアウトされた例
 
-    @patch("antipattern_guard.utils.config.Path.write_text")
+    @patch("pathlib.Path.write_text")
     def test_save_config_write_error(
         self, mock_write_text, temp_generator, sample_config
     ):
@@ -235,36 +265,30 @@ class TestConfigGeneratorYAMLGeneration:
     def test_generate_yaml_with_model(self, temp_generator):
         """モデル指定YAML生成テスト"""
         models = ModelsConfig(valid=["haiku", "sonnet", "opus"], default="opus")
-        config = ProjectConfig(model="opus", prompts=None, models=models)
+        config = ProjectConfig(prompts=None, models=models)
 
         yaml_content = temp_generator._generate_yaml_with_comments(config)
 
         assert 'version: "0.0.2"' in yaml_content
-        assert "model: opus" in yaml_content
-        assert "# 明示的にモデルを指定" in yaml_content
+        assert "models:" in yaml_content
+        assert "default: opus" in yaml_content
 
     def test_generate_yaml_without_model(self, temp_generator):
         """モデル未指定YAML生成テスト"""
-        models = ModelsConfig(valid=["haiku", "sonnet", "opus"], default="sonnet")
-        config = ProjectConfig(model=None, prompts=None, models=models)
+        models = ModelsConfig(valid=["haiku", "sonnet", "opus"], default=None)
+        config = ProjectConfig(prompts=None, models=models)
 
         yaml_content = temp_generator._generate_yaml_with_comments(config)
 
-        assert (
-            "# model設定なし = Claude CLIのデフォルト値を使用（推奨）" in yaml_content
-        )
-        assert "# model: sonnet  # 明示的に指定したい場合のみ記載" in yaml_content
-        assert "model: " not in [
-            line.strip()
-            for line in yaml_content.split("\n")
-            if not line.strip().startswith("#")
-        ]
+        # デフォルトがnullの場合、CLIデフォルトを使用することを示すコメントがあるはず
+        assert "default: null" in yaml_content or "default: None" in yaml_content
+        assert "# CLIデフォルトを使用" in yaml_content
 
     def test_generate_yaml_with_prompts(self, temp_generator):
         """プロンプト設定YAML生成テスト"""
         prompts_config = PromptsConfig()
         models = ModelsConfig(valid=["haiku", "sonnet", "opus"], default="sonnet")
-        config = ProjectConfig(model=None, prompts=prompts_config, models=models)
+        config = ProjectConfig(prompts=prompts_config, models=models)
 
         yaml_content = temp_generator._generate_yaml_with_comments(config)
 
@@ -277,7 +301,7 @@ class TestConfigGeneratorYAMLGeneration:
     def test_generate_yaml_rules_section(self, temp_generator):
         """ルール設定セクションYAML生成テスト"""
         models = ModelsConfig(valid=["haiku", "sonnet", "opus"], default="sonnet")
-        config = ProjectConfig(model=None, prompts=None, models=models)
+        config = ProjectConfig(prompts=None, models=models)
 
         yaml_content = temp_generator._generate_yaml_with_comments(config)
 
@@ -289,7 +313,7 @@ class TestConfigGeneratorYAMLGeneration:
     def test_generate_yaml_output_section(self, temp_generator):
         """出力設定セクションYAML生成テスト"""
         models = ModelsConfig(valid=["haiku", "sonnet", "opus"], default="sonnet")
-        config = ProjectConfig(model=None, prompts=None, models=models)
+        config = ProjectConfig(prompts=None, models=models)
 
         yaml_content = temp_generator._generate_yaml_with_comments(config)
 
@@ -303,7 +327,7 @@ class TestConfigGeneratorYAMLGeneration:
     def test_generate_yaml_cache_section(self, temp_generator):
         """キャッシュ設定セクションYAML生成テスト"""
         models = ModelsConfig(valid=["haiku", "sonnet", "opus"], default="sonnet")
-        config = ProjectConfig(model=None, prompts=None, models=models)
+        config = ProjectConfig(prompts=None, models=models)
 
         yaml_content = temp_generator._generate_yaml_with_comments(config)
 
@@ -315,22 +339,20 @@ class TestConfigGeneratorYAMLGeneration:
 
     def test_generate_yaml_models_section_when_present(self, temp_generator):
         """モデル別設定セクション（存在時）YAML生成テスト"""
-        models_config = {
-            "haiku": {"timeout": 30, "max_tokens": 1000},
-            "sonnet": {"timeout": 60, "max_tokens": 2000},
-            "opus": {"timeout": 120, "max_tokens": 4000},
-        }
-        config = ProjectConfig(model=None, prompts=None, models=models_config)
+        models_config = ModelsConfig(
+            valid=["haiku", "sonnet", "opus"],
+            default="sonnet"
+        )
+        config = ProjectConfig(prompts=None, models=models_config)
 
         yaml_content = temp_generator._generate_yaml_with_comments(config)
 
-        assert "# モデル別設定（オプション）" in yaml_content
         assert "models:" in yaml_content
-        assert "haiku:" in yaml_content
-        assert "sonnet:" in yaml_content
-        assert "opus:" in yaml_content
-        assert "timeout: 30" in yaml_content
-        assert "max_tokens: 1000" in yaml_content
+        assert "valid:" in yaml_content
+        assert "default:" in yaml_content
+        assert "haiku" in yaml_content
+        assert "sonnet" in yaml_content
+        assert "opus" in yaml_content
 
 
 class TestConfigGeneratorConfigLoading:
@@ -383,7 +405,7 @@ cache:
 
         assert isinstance(config, ProjectConfig)
         assert config.version == "0.0.2"
-        assert config.model == "sonnet"
+        assert config.models.default == "sonnet"
         assert config.prompts is None
         assert config.models is not None
         assert config.models.valid == ["haiku", "sonnet", "opus"]
@@ -481,7 +503,10 @@ class TestConfigGeneratorIntegration:
         """保存・読み込みラウンドトリップテスト"""
         # 設定生成
         original_config = temp_generator.generate_config(
-            model="opus", with_prompts=False
+            model="opus",
+            with_prompts=False,
+            max_workers=4,
+            valid_models=["haiku", "sonnet", "opus"]
         )
 
         # 保存
@@ -493,15 +518,18 @@ class TestConfigGeneratorIntegration:
         # 検証
         assert loaded_config is not None
         assert loaded_config.version == original_config.version
-        assert loaded_config.model == original_config.model
+        assert loaded_config.models.default == original_config.models.default
         assert loaded_config.prompts == original_config.prompts
-        assert loaded_config.models == original_config.models
+        assert loaded_config.models.valid == original_config.models.valid
 
     def test_save_and_load_with_prompts_roundtrip(self, temp_generator):
         """プロンプト付き保存・読み込みラウンドトリップテスト"""
         # プロンプト付き設定生成
         original_config = temp_generator.generate_config(
-            model="sonnet", with_prompts=True
+            model="sonnet",
+            with_prompts=True,
+            max_workers=4,
+            valid_models=["haiku", "sonnet", "opus"]
         )
 
         # 保存
@@ -513,26 +541,41 @@ class TestConfigGeneratorIntegration:
         # 検証
         assert loaded_config is not None
         assert loaded_config.version == original_config.version
-        assert loaded_config.model == original_config.model
+        assert loaded_config.models.default == original_config.models.default
         assert loaded_config.prompts is not None  # PromptsConfigが存在
 
     def test_multiple_save_operations(self, temp_generator):
         """複数回保存操作テスト"""
         # 初回保存
-        config1 = temp_generator.generate_config(model="haiku")
+        config1 = temp_generator.generate_config(
+            model="haiku",
+            with_prompts=False,
+            max_workers=4,
+            valid_models=["haiku", "sonnet", "opus"]
+        )
         temp_generator.save_config(config1)
 
         # 2回目保存（強制上書き）
-        config2 = temp_generator.generate_config(model="opus")
+        config2 = temp_generator.generate_config(
+            model="opus",
+            with_prompts=False,
+            max_workers=4,
+            valid_models=["haiku", "sonnet", "opus"]
+        )
         temp_generator.save_config(config2, force=True)
 
         # 読み込みと検証
         loaded_config = temp_generator.load_config()
-        assert loaded_config.model == "opus"  # 最新の設定が読み込まれる
+        assert loaded_config.models.default == "opus"  # 最新の設定が読み込まれる
 
     def test_yaml_format_validation(self, temp_generator):
         """生成されるYAML形式検証テスト"""
-        config = temp_generator.generate_config(model="sonnet")
+        config = temp_generator.generate_config(
+            model="sonnet",
+            with_prompts=False,
+            max_workers=4,
+            valid_models=["haiku", "sonnet", "opus"]
+        )
         temp_generator.save_config(config)
 
         # ファイル内容を直接読み取ってYAML形式を検証
@@ -543,7 +586,7 @@ class TestConfigGeneratorIntegration:
             parsed_data = yaml.safe_load(yaml_content)
             assert isinstance(parsed_data, dict)
             assert "version" in parsed_data
-            assert "model" in parsed_data
+            assert "models" in parsed_data
         except yaml.YAMLError:
             pytest.fail("Generated YAML is not valid")
 
@@ -553,31 +596,40 @@ class TestConfigGeneratorErrorHandling:
 
     def test_error_propagation_from_initialization(self):
         """初期化エラーの適切な伝播テスト"""
+        from antipattern_guard.utils.config import ConfigGeneratorSettings
+        
         with pytest.raises(ConfigurationError):
-            ConfigGenerator(Path("/nonexistent"))
+            settings = ConfigGeneratorSettings(base_dir=Path("/nonexistent"))
+            ConfigGenerator(settings)
 
     def test_error_propagation_from_save(self):
         """保存エラーの適切な伝播テスト"""
+        from antipattern_guard.utils.config import ConfigGeneratorSettings
+        
         with tempfile.TemporaryDirectory() as temp_dir:
             base_dir = Path(temp_dir) / ".antipattern"
             base_dir.mkdir()
-            generator = ConfigGenerator(base_dir)
+            settings = ConfigGeneratorSettings(base_dir=base_dir)
+            generator = ConfigGenerator(settings)
 
             # 既存ファイル作成
             generator.config_path.write_text("existing", encoding="utf-8")
 
-            models = ModelsConfig(valid=["haiku", "sonnet", "opus"], default="test")
-            config = ProjectConfig(model="test", prompts=None, models=models)
+            models = ModelsConfig(valid=["haiku", "sonnet", "opus"], default="sonnet")
+            config = ProjectConfig(prompts=None, models=models)
 
             with pytest.raises(FileWriteError):
                 generator.save_config(config, force=False)
 
     def test_error_propagation_from_load(self):
         """読み込みエラーの適切な伝播テスト"""
+        from antipattern_guard.utils.config import ConfigGeneratorSettings
+        
         with tempfile.TemporaryDirectory() as temp_dir:
             base_dir = Path(temp_dir) / ".antipattern"
             base_dir.mkdir()
-            generator = ConfigGenerator(base_dir)
+            settings = ConfigGeneratorSettings(base_dir=base_dir)
+            generator = ConfigGenerator(settings)
 
             # 不正なYAMLファイル作成
             generator.config_path.write_text(

@@ -7,11 +7,10 @@ from typing import Any
 # 有効な設定サンプル
 VALID_CONFIGS: dict[str, dict[str, Any]] = {
     "minimal": {
-        "name": "test_project",
         "version": "0.0.2",
         "models": {
-            "provider": "openai",
-            "model_name": "gpt-4",
+            "valid": ["haiku", "sonnet", "opus"],
+            "default": "haiku",
         },
     },
     "complete": {

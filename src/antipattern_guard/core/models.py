@@ -179,20 +179,6 @@ class ModelsConfig(BaseModel):
         return v
 
 
-class LegacyModelsConfig(BaseModel):
-    """旧モデル別設定（後方互換性のため保持）"""
-
-    haiku: Dict[str, int] = Field(
-        default_factory=lambda: {"timeout": 30, "max_tokens": 1000}
-    )
-    sonnet: Dict[str, int] = Field(
-        default_factory=lambda: {"timeout": 60, "max_tokens": 2000}
-    )
-    opus: Dict[str, int] = Field(
-        default_factory=lambda: {"timeout": 120, "max_tokens": 4000}
-    )
-
-
 class ProjectConfig(BaseModel):
     """プロジェクト設定（.antipattern/config.yaml）"""
 
@@ -207,30 +193,21 @@ class ProjectConfig(BaseModel):
         description="モデル設定（必須）",
     )
 
-    # 従来フィールド（後方互換性と任意設定）
-    model: Optional[str] = Field(
-        None,
-        description="レガシー：個別モデル指定（非推奨、models.defaultを使用推奨）",
-    )
+    # 設定フィールド
     prompts: Optional[PromptsConfig] = Field(None, description="プロンプト設定")
     rules: RulesConfig = Field(default_factory=RulesConfig, description="ルール設定")
     output: OutputConfig = Field(default_factory=OutputConfig, description="出力設定")
     cache: CacheConfig = Field(
         default_factory=CacheConfig, description="キャッシュ設定"
     )
-    legacy_models: Optional[LegacyModelsConfig] = Field(
-        None, description="旧モデル別設定（後方互換性）"
-    )
 
     def to_yaml_dict(self, with_prompts: bool = False) -> Dict[str, Any]:
         """YAML出力用辞書変換"""
         config: Dict[str, Any] = {
             "version": self.version,
+            "execution": self.execution.model_dump(),
+            "models": self.models.model_dump(),
         }
-
-        # model設定は省略（Claude CLIデフォルト使用を推奨）
-        if self.model:
-            config["model"] = self.model
 
         # プロンプト設定（--with-prompts時のみ）
         if with_prompts and self.prompts:
@@ -244,10 +221,6 @@ class ProjectConfig(BaseModel):
                 "cache": self.cache.model_dump(),
             }
         )
-
-        # モデル別設定（オプション）
-        if self.models:
-            config["models"] = self.models.model_dump()
 
         return config
 

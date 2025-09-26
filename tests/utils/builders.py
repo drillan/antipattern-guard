@@ -81,24 +81,8 @@ class ModelsConfigFactory(Factory):
     class Meta:
         model = ModelsConfig
 
-    haiku = factory.LazyFunction(
-        lambda: {
-            "timeout": fake.random_int(10, 60),
-            "max_tokens": fake.random_int(500, 1500),
-        }
-    )
-    sonnet = factory.LazyFunction(
-        lambda: {
-            "timeout": fake.random_int(30, 90),
-            "max_tokens": fake.random_int(1000, 3000),
-        }
-    )
-    opus = factory.LazyFunction(
-        lambda: {
-            "timeout": fake.random_int(60, 180),
-            "max_tokens": fake.random_int(2000, 6000),
-        }
-    )
+    valid = factory.LazyFunction(lambda: ["haiku", "sonnet", "opus"])
+    default = factory.Faker("random_element", elements=["haiku", "sonnet", "opus"])
 
 
 class ProjectConfigFactory(Factory):
@@ -110,7 +94,6 @@ class ProjectConfigFactory(Factory):
     version = factory.LazyFunction(
         lambda: f"{fake.random_int(0, 9)}.{fake.random_int(0, 9)}.{fake.random_int(0, 9)}"
     )
-    model = factory.Faker("random_element", elements=[None, "haiku", "sonnet", "opus"])
     prompts = factory.SubFactory(PromptsConfigFactory)
     rules = factory.SubFactory(RulesConfigFactory)
     output = factory.SubFactory(OutputConfigFactory)

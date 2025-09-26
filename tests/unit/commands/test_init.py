@@ -532,7 +532,7 @@ class TestInitCommandOutput:
                 assert result.exit_code == 0
 
                 # 各ステップの進行状況表示確認
-                assert "🗂️ Creating .antipattern directory structure" in result.stdout
+                assert "📁 Creating .antipattern directory structure" in result.stdout
                 assert "✅ Created .antipattern directory structure" in result.stdout
                 assert "✅ Generated config.yaml" in result.stdout
                 assert "📝 Updating .gitignore" in result.stdout
@@ -587,7 +587,10 @@ class TestInitCommandIntegration:
                             force=False
                         )
                         mock_cg_instance.generate_config.assert_called_once_with(
-                            model=None, with_prompts=True
+                            model="",
+                            with_prompts=True,
+                            max_workers=4,
+                            valid_models=["haiku", "sonnet", "opus"]
                         )
                         mock_cg_instance.save_config.assert_called_once_with(
                             mock_config, force=False
@@ -622,7 +625,10 @@ class TestInitCommandIntegration:
 
                 # opusモデルでconfig生成されることを確認
                 mock_cg_instance.generate_config.assert_called_once_with(
-                    model="opus", with_prompts=False
+                    model="opus",
+                    with_prompts=False,
+                    max_workers=4,
+                    valid_models=["haiku", "sonnet", "opus"]
                 )
 
                 # forceオプションが適切に伝播されることを確認

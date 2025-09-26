@@ -16,6 +16,7 @@ from pydantic import ValidationError
 
 from antipattern_guard.core.models import (
     CacheConfig,
+    ExecutionConfig,
     InitOptions,
     ModelsConfig,
     OutputConfig,
@@ -241,42 +242,44 @@ class TestModelsConfig:
 
     def test_default_values(self):
         """デフォルト値のテスト"""
-        config = ModelsConfig()
-        assert config.haiku == {"timeout": 30, "max_tokens": 1000}
-        assert config.sonnet == {"timeout": 60, "max_tokens": 2000}
-        assert config.opus == {"timeout": 120, "max_tokens": 4000}
+        config = ModelsConfig(
+            valid=["haiku", "sonnet", "opus"],
+            default="haiku"
+        )
+        assert config.valid == ["haiku", "sonnet", "opus"]
+        assert config.default == "haiku"
 
     def test_custom_values(self):
         """カスタム値のテスト"""
         config = ModelsConfig(
-            haiku={"timeout": 45, "max_tokens": 1500},
-            sonnet={"timeout": 90, "max_tokens": 3000},
-            opus={"timeout": 180, "max_tokens": 6000},
+            valid=["model1", "model2", "model3"],
+            default="model2"
         )
-        assert config.haiku["timeout"] == 45
-        assert config.haiku["max_tokens"] == 1500
-        assert config.sonnet["timeout"] == 90
-        assert config.sonnet["max_tokens"] == 3000
-        assert config.opus["timeout"] == 180
-        assert config.opus["max_tokens"] == 6000
+        assert config.valid == ["model1", "model2", "model3"]
+        assert config.default == "model2"
 
     def test_partial_override(self):
         """部分的なオーバーライドのテスト"""
+        # validのみ設定し、defaultはvalidation内で自動設定される
         config = ModelsConfig(
-            haiku={"timeout": 45, "max_tokens": 1500, "retry_count": 3}
+            valid=["haiku", "sonnet", "opus"],
+            default="sonnet"
         )
-        assert config.haiku["timeout"] == 45
-        assert config.haiku["max_tokens"] == 1500
-        assert config.haiku["retry_count"] == 3
+        assert config.valid == ["haiku", "sonnet", "opus"]
+        assert config.default == "sonnet"
 
     def test_serialization(self):
         """シリアライゼーションのテスト"""
-        config = ModelsConfig()
+        config = ModelsConfig(
+            valid=["haiku", "sonnet", "opus"],
+            default="haiku"
+        )
         data = config.model_dump()
         assert isinstance(data, dict)
-        assert "haiku" in data
-        assert "sonnet" in data
-        assert "opus" in data
+        assert "valid" in data
+        assert "default" in data
+        assert data["valid"] == ["haiku", "sonnet", "opus"]
+        assert data["default"] == "haiku"
 
     def test_factory(self):
         """ファクトリーのテスト"""
@@ -290,26 +293,38 @@ class TestProjectConfig:
 
     def test_default_values(self):
         """デフォルト値のテスト"""
-        config = ProjectConfig()
+        models_config = ModelsConfig(
+            valid=["haiku", "sonnet", "opus"],
+            default="haiku"
+        )
+        config = ProjectConfig(models=models_config)
         assert config.version == "0.0.2"
-        assert config.model is None
         assert config.prompts is None
         assert isinstance(config.rules, RulesConfig)
         assert isinstance(config.output, OutputConfig)
         assert isinstance(config.cache, CacheConfig)
-        assert config.models is None
+        assert isinstance(config.models, ModelsConfig)
+        assert config.models.default == "haiku"
 
     def test_valid_models(self):
         """有効なモデルのテスト"""
         for model_name in ["haiku", "sonnet", "opus"]:
-            config = ProjectConfig(model=model_name)
-            assert config.model == model_name
+            models_config = ModelsConfig(
+                valid=["haiku", "sonnet", "opus"],
+                default=model_name
+            )
+            config = ProjectConfig(models=models_config)
+            assert config.models.default == model_name
 
     def test_invalid_model(self):
         """無効なモデルのテスト"""
         with pytest.raises(ValidationError) as exc_info:
-            ProjectConfig(model="gpt-4")
-        assert "string_pattern_mismatch" in str(exc_info.value)
+            models_config = ModelsConfig(
+                valid=["haiku", "sonnet", "opus"],
+                default="gpt-4"
+            )
+            ProjectConfig(models=models_config)
+        assert "デフォルトモデル 'gpt-4' が有効リストに含まれていません" in str(exc_info.value)
 
     def test_nested_configs(self):
         """ネストされた設定のテスト"""
@@ -318,7 +333,10 @@ class TestProjectConfig:
             rules=RulesConfig(auto_discover=False),
             output=OutputConfig(format="yaml"),
             cache=CacheConfig(ttl=7200),
-            models=ModelsConfig(),
+            models=ModelsConfig(
+                valid=["haiku", "sonnet", "opus"],
+                default="haiku"
+            ),
         )
         assert config.prompts.system == "custom/system.md"
         assert config.rules.auto_discover is False
@@ -328,10 +346,15 @@ class TestProjectConfig:
 
     def test_to_yaml_dict_basic(self):
         """to_yaml_dict基本テスト"""
-        config = ProjectConfig()
+        models_config = ModelsConfig(
+            valid=["haiku", "sonnet", "opus"],
+            default="haiku"
+        )
+        config = ProjectConfig(models=models_config)
         data = config.to_yaml_dict()
         assert data["version"] == "0.0.2"
-        assert "model" not in data  # デフォルトはNoneなので含まれない
+        assert "models" in data
+        assert data["models"]["default"] == "haiku"
         assert "prompts" not in data  # with_prompts=Falseなので含まれない
         assert "rules" in data
         assert "output" in data
@@ -339,13 +362,22 @@ class TestProjectConfig:
 
     def test_to_yaml_dict_with_model(self):
         """モデル設定ありのto_yaml_dictテスト"""
-        config = ProjectConfig(model="opus")
+        models_config = ModelsConfig(
+            valid=["haiku", "sonnet", "opus"],
+            default="opus"
+        )
+        config = ProjectConfig(models=models_config)
         data = config.to_yaml_dict()
-        assert data["model"] == "opus"
+        assert data["models"]["default"] == "opus"
+        assert data["models"]["valid"] == ["haiku", "sonnet", "opus"]
 
     def test_to_yaml_dict_with_prompts(self):
         """プロンプト設定ありのto_yaml_dictテスト"""
-        config = ProjectConfig(prompts=PromptsConfig())
+        models_config = ModelsConfig(
+            valid=["haiku", "sonnet", "opus"],
+            default="haiku"
+        )
+        config = ProjectConfig(models=models_config, prompts=PromptsConfig())
         data = config.to_yaml_dict(with_prompts=True)
         assert "prompts" in data
         assert data["prompts"]["system"] == "prompts/system.md"
@@ -355,12 +387,19 @@ class TestProjectConfig:
 
     def test_to_yaml_dict_with_models(self):
         """モデル別設定ありのto_yaml_dictテスト"""
-        config = ProjectConfig(models=ModelsConfig())
+        models_config = ModelsConfig(
+            valid=["haiku", "sonnet", "opus"],
+            default="sonnet"
+        )
+        config = ProjectConfig(models=models_config)
         data = config.to_yaml_dict()
         assert "models" in data
-        assert "haiku" in data["models"]
-        assert "sonnet" in data["models"]
-        assert "opus" in data["models"]
+        assert data["models"]["valid"] == ["haiku", "sonnet", "opus"]
+        assert data["models"]["default"] == "sonnet"
+        # 各モデルがvalidリストに含まれることを確認
+        assert "haiku" in data["models"]["valid"]
+        assert "sonnet" in data["models"]["valid"]
+        assert "opus" in data["models"]["valid"]
 
     def test_from_dict(self):
         """辞書からの生成テスト"""
@@ -383,10 +422,12 @@ class TestProjectConfig:
         """YAML シリアライゼーションの往復テスト"""
         config = ProjectConfig(
             version="1.0.0",
-            model="sonnet",
+            models=ModelsConfig(
+                valid=["haiku", "sonnet", "opus"],
+                default="sonnet"
+            ),
             prompts=PromptsConfig(system="custom/system.md"),
             rules=RulesConfig(auto_discover=False),
-            models=None,
         )
 
         # YAMLに変換
@@ -404,7 +445,8 @@ class TestProjectConfig:
         # 再構築
         reconstructed = ProjectConfig(**loaded_data)
         assert reconstructed.version == config.version
-        assert reconstructed.model == config.model
+        assert reconstructed.models.default == config.models.default
+        assert reconstructed.models.valid == config.models.valid
         if config.prompts and reconstructed.prompts:
             assert reconstructed.prompts.system == config.prompts.system
 
@@ -535,15 +577,19 @@ class TestEdgeCases:
 
     def test_nested_none_values(self):
         """ネストされたNone値のテスト"""
+        models_config = ModelsConfig(
+            valid=["haiku", "sonnet", "opus"],
+            default="haiku"
+        )
         config = ProjectConfig(
             prompts=None,
-            models=None,
+            models=models_config,
         )
         assert config.prompts is None
-        assert config.models is None
+        assert config.models is not None
         data = config.to_yaml_dict()
         assert "prompts" not in data
-        assert "models" not in data
+        assert "models" in data
 
 
 class TestPerformance:
@@ -578,9 +624,11 @@ class TestPerformance:
             prompts=PromptsConfig(),
             rules=RulesConfig(),
             output=OutputConfig(),
-            model=None,
             cache=CacheConfig(),
-            models=ModelsConfig(),
+            models=ModelsConfig(
+                valid=["haiku", "sonnet", "opus"],
+                default="haiku"
+            ),
         )
 
         def convert():
@@ -598,7 +646,6 @@ class TestIntegration:
         # 1. 設定作成
         config = ProjectConfig(
             version="1.2.3",
-            model="sonnet",
             prompts=PromptsConfig(
                 system="custom/system.md",
                 detection="custom/detection.md",
@@ -620,9 +667,8 @@ class TestIntegration:
                 directory="cache",
             ),
             models=ModelsConfig(
-                haiku={"timeout": 45, "max_tokens": 1500},
-                sonnet={"timeout": 90, "max_tokens": 3000},
-                opus={"timeout": 180, "max_tokens": 6000},
+                valid=["haiku", "sonnet", "opus"],
+                default="sonnet"
             ),
         )
 
@@ -643,14 +689,13 @@ class TestIntegration:
 
         # 6. 検証
         assert loaded_config.version == "1.2.3"
-        assert loaded_config.model == "sonnet"
+        assert loaded_config.models.default == "sonnet"
+        assert loaded_config.models.valid == ["haiku", "sonnet", "opus"]
         if loaded_config.prompts:
             assert loaded_config.prompts.system == "custom/system.md"
         assert loaded_config.rules.auto_discover is False
         assert loaded_config.output.format == "yaml"
         assert loaded_config.cache.ttl == 7200
-        if loaded_config.models:
-            assert loaded_config.models.haiku["timeout"] == 45
 
         # 7. JSONへの変換も確認
         json_str = json.dumps(loaded_config.model_dump(), ensure_ascii=False, indent=2)

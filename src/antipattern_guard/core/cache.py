@@ -4,7 +4,6 @@ SHA256ベースでファイル+ルール+モデルの組み合わせをキャッ
 同一条件での分析を高速化する。
 """
 
-import asyncio
 import hashlib
 import json
 import logging
@@ -109,7 +108,7 @@ class AnalysisCache:
         if not cache_file.exists():
             logger.debug(f"Cache miss: {cache_key} (file not found)")
             self._stats.miss_count += 1
-            await self._save_statistics()
+            self._save_statistics()
             return None
 
         try:
@@ -126,7 +125,7 @@ class AnalysisCache:
                 cache_file.unlink()  # 期限切れファイルを削除
                 self._stats.expired_count += 1
                 self._stats.miss_count += 1
-                await self._save_statistics()
+                self._save_statistics()
                 return None
 
             # アクセス時刻を更新
@@ -141,7 +140,7 @@ class AnalysisCache:
 
             logger.info(f"Cache hit: {cache_key}")
             self._stats.hit_count += 1
-            await self._save_statistics()
+            self._save_statistics()
 
             return result
 
@@ -153,7 +152,7 @@ class AnalysisCache:
             except OSError:
                 pass
             self._stats.miss_count += 1
-            await self._save_statistics()
+            self._save_statistics()
             # 破損したキャッシュファイルの場合はNoneを返す（キャッシュミスとして扱う）
             return None
 
@@ -231,7 +230,7 @@ class AnalysisCache:
             # 統計更新
             self._stats.expired_count += deleted_count
             self._stats.last_cleanup = datetime.now()
-            await self._save_statistics()
+            self._save_statistics()
 
             if deleted_count > 0:
                 logger.info(f"Cleaned up {deleted_count} expired cache entries")
@@ -265,7 +264,7 @@ class AnalysisCache:
                 newest_entry=None,
                 last_cleanup=datetime.now(),
             )
-            asyncio.create_task(self._save_statistics())
+            self._save_statistics()
 
             logger.info(f"Cleared all cache entries: {deleted_count} files")
 
@@ -352,7 +351,7 @@ class AnalysisCache:
                 f"エラー詳細: {e}"
             )
 
-    async def _save_statistics(self) -> None:
+    def _save_statistics(self) -> None:
         """統計情報をファイルに保存"""
         try:
             self.stats_file.write_text(

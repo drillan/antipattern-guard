@@ -75,9 +75,7 @@ class ConfigGenerator:
         config = ProjectConfig(
             execution=execution_config,
             models=models_config,
-            model=model if model else None,  # レガシー互換性
             prompts=prompts_config,
-            legacy_models=None,  # 旧設定は含めない
         )
 
         return config
@@ -196,25 +194,6 @@ class ConfigGenerator:
                 "",
             ]
         )
-
-        # レガシーモデル別設定（後方互換性、オプション）
-        if config.legacy_models:
-            lines.extend(
-                [
-                    "# 旧モデル別設定（後方互換性）",
-                    "legacy_models:",
-                    "  haiku:",
-                    f"    timeout: {config.legacy_models.haiku['timeout']}",
-                    f"    max_tokens: {config.legacy_models.haiku['max_tokens']}",
-                    "  sonnet:",
-                    f"    timeout: {config.legacy_models.sonnet['timeout']}",
-                    f"    max_tokens: {config.legacy_models.sonnet['max_tokens']}",
-                    "  opus:",
-                    f"    timeout: {config.legacy_models.opus['timeout']}",
-                    f"    max_tokens: {config.legacy_models.opus['max_tokens']}",
-                    "",
-                ]
-            )
 
         return "\n".join(lines)
 
