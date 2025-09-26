@@ -107,7 +107,10 @@ directory = ".coverage_html"
 
 [tool.mypy]
 python_version = "3.12"
-packages = ["antipattern_guard"]
+namespace_packages = true
+explicit_package_bases = true
+
+# 厳密モード設定
 strict = true
 warn_return_any = true
 warn_unused_configs = true
@@ -122,3 +125,14 @@ warn_no_return = true
 warn_unreachable = true
 implicit_reexport = false
 strict_equality = true
+
+# プラグイン
+plugins = ["pydantic.mypy"]
+
+# 除外パターン
+exclude = [
+    "playground/",
+    "\\.venv/",
+    "build/",
+    "dist/"
+]
