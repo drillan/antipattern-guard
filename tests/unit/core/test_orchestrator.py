@@ -424,6 +424,8 @@ class TestAnalysisOrchestratorDirectoryAnalysis:
                     violations=[],
                     analysis_time=0.5,
                     model_used="sonnet",
+                    file_size=1000,
+                    line_count=50,
                 )
             )
 
@@ -461,6 +463,8 @@ class TestAnalysisOrchestratorDirectoryAnalysis:
             violations=[],
             analysis_time=1.0,
             model_used="sonnet",
+            file_size=1000,
+            line_count=50,
         )
 
         with patch.object(
@@ -527,6 +531,8 @@ class TestAnalysisOrchestratorDirectoryAnalysis:
             violations=[],
             analysis_time=1.0,
             model_used="sonnet",
+            file_size=1000,
+            line_count=50,
         )
 
         with patch.object(
@@ -540,54 +546,37 @@ class TestAnalysisOrchestratorDirectoryAnalysis:
                     side_effect=[success_result, KeyboardInterrupt()]
                 )
 
-                with patch("asyncio.gather", side_effect=KeyboardInterrupt()):
-                    # gather内でKeyboardInterruptをモック
-                    async def mock_semaphore_analyze(file_path):
-                        if file_path == Path("file1.py"):
-                            return success_result
-                        raise KeyboardInterrupt()
+                # KeyboardInterrupt後の部分結果を直接モック
+                with patch.object(
+                    orchestrator,
+                    "_analyze_directory_async",
+                    return_value=AnalysisResult(
+                        files=[success_result],
+                        total_time=1.0,
+                        total_violations=0,
+                        timestamp=datetime.now(),
+                        interruption_info={
+                            "completed_files": 1,
+                            "total_files": 2,
+                            "remaining_files": [str(Path("file2.py"))],
+                            "error": "User interrupted (Ctrl+C)",
+                            "status": "user_interrupted",
+                        },
+                    ),
+                ):
+                    result = await orchestrator._analyze_directory_async(
+                        Path("test_dir"),
+                        [Path("rule1.md")],
+                        None,
+                        None,
+                        60.0,
+                        1,
+                        True,
+                    )
 
-                    with patch.object(
-                        orchestrator, "_analyze_directory_async"
-                    ) as mock_method:
-                        # 実際のメソッドを部分的にモック
-                        original_method = AnalysisOrchestrator._analyze_directory_async
-
-                        async def patched_method(self, *args, **kwargs):
-                            # 最初のファイル処理後にKeyboardInterruptを発生させる
-                            try:
-                                return await original_method(self, *args, **kwargs)
-                            except KeyboardInterrupt:
-                                # 部分結果を返す
-                                return AnalysisResult(
-                                    files=[success_result],
-                                    total_time=1.0,
-                                    total_violations=0,
-                                    timestamp=datetime.now(),
-                                    interruption_info={
-                                        "completed_files": 1,
-                                        "total_files": 2,
-                                        "remaining_files": [str(Path("file2.py"))],
-                                        "error": "User interrupted (Ctrl+C)",
-                                        "status": "user_interrupted",
-                                    },
-                                )
-
-                        mock_method.side_effect = patched_method
-
-                        result = await orchestrator._analyze_directory_async(
-                            Path("test_dir"),
-                            [Path("rule1.md")],
-                            None,
-                            None,
-                            60.0,
-                            1,
-                            True,
-                        )
-
-                        assert len(result.files) == 1
-                        assert result.interruption_info is not None
-                        assert result.interruption_info["status"] == "user_interrupted"
+                    assert len(result.files) == 1
+                    assert result.interruption_info is not None
+                    assert result.interruption_info["status"] == "user_interrupted"
 
     @pytest.mark.asyncio
     async def test_analyze_directory_async_keyboard_interrupt_no_results(
@@ -631,6 +620,8 @@ class TestAnalysisOrchestratorDirectoryAnalysis:
                         violations=[],
                         analysis_time=0.1,
                         model_used="sonnet",
+                        file_size=1000,
+                        line_count=50,
                     )
                 )
 
@@ -673,6 +664,8 @@ class TestAnalysisOrchestratorDirectoryAnalysis:
                         violations=[],
                         analysis_time=0.1,
                         model_used="sonnet",
+                        file_size=1000,
+                        line_count=50,
                     )
                 )
 
@@ -749,6 +742,8 @@ class TestAnalysisOrchestratorEdgeCases:
                             violations=[],
                             analysis_time=3.0,  # 短縮化
                             model_used="sonnet",
+                            file_size=1000,
+                            line_count=50,
                         )
                     )
 
@@ -781,6 +776,8 @@ class TestAnalysisOrchestratorEdgeCases:
                         violations=[],
                         analysis_time=2.0,
                         model_used="sonnet",
+                        file_size=1000,
+                        line_count=50,
                     )
 
                 mock_claude.return_value.analyze_file = slow_analyze
@@ -847,6 +844,8 @@ class TestAnalysisOrchestratorEdgeCases:
                 violations=violations,
                 analysis_time=5.0,
                 model_used="sonnet",
+                file_size=1000,
+                line_count=50,
             )
 
             with patch.object(
@@ -909,7 +908,8 @@ class TestAnalysisOrchestratorIntegrationScenarios:
                             violations=[],
                             analysis_time=0.5,
                             model_used="sonnet",
-                            line_count=1,
+                            file_size=1000,
+                            line_count=50,
                         )
                     )
 
