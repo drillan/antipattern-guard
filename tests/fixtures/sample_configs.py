@@ -7,7 +7,7 @@ from typing import Any
 # 有効な設定サンプル
 VALID_CONFIGS: dict[str, dict[str, Any]] = {
     "minimal": {
-        "version": "0.0.2",
+        "version": "0.0.3",
         "models": {
             "valid": ["haiku", "sonnet", "opus"],
             "default": "haiku",

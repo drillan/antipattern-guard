@@ -23,6 +23,7 @@ from antipattern_guard.core.models import (
     Violation,
     Severity,
     OutputManagerSettings,
+    ClaudeExecutionMetrics,
 )
 from antipattern_guard.utils.output import OutputManager, RichOutputManager
 
@@ -587,7 +588,7 @@ class TestRichOutputManagerPrivateMethods:
     def test_display_summary_content(self, rich_manager):
         """サマリー表示内容テスト"""
         # claude_metricsを含むfile_resultを作成
-        claude_metrics = ClaudeMetrics(
+        claude_metrics = ClaudeExecutionMetrics(
             input_tokens=500,
             output_tokens=250,
             model="claude-3",
@@ -595,7 +596,7 @@ class TestRichOutputManagerPrivateMethods:
             cache_read_input_tokens=0,
             total_cost_usd=0.015,
         )
-        
+
         file_result = FileAnalysisResult(
             file_path=Path("test.py"),
             violations=[],

@@ -11,6 +11,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Optional
 
+from pydantic import ValidationError
+
 from ..core.exceptions import AnalysisError
 from ..core.models import (
     CacheConfig,
@@ -323,7 +325,7 @@ class AnalysisCache:
         return self._stats
 
     def _load_statistics(self) -> CacheStatistics:
-        """統計ファイルから統計情報を読み込み
+        """統計ファイルから統計情報を読み込み（堅牢なエラーハンドリング付き）
 
         Returns:
             CacheStatistics: 統計情報
@@ -344,11 +346,83 @@ class AnalysisCache:
         try:
             stats_data = json.loads(self.stats_file.read_text(encoding="utf-8"))
             return CacheStatistics.model_validate(stats_data)
+        except (json.JSONDecodeError, UnicodeDecodeError) as e:
+            # JSONファイル破損の場合は詳細ログと自動回復
+            logger.warning(
+                f"破損した統計ファイルを検出しました: {self.stats_file}. "
+                f"エラー詳細: {e}. 初期状態で再生成します。"
+            )
+            return self._recover_from_corrupted_stats(f"JSON parsing error: {e}")
+        except ValidationError as e:
+            # Pydanticバリデーション失敗（今回のケース）の場合も自動回復
+            logger.warning(
+                f"統計ファイルのバリデーションに失敗しました: {self.stats_file}. "
+                f"エラー詳細: {e}. 初期状態で再生成します。"
+            )
+            return self._recover_from_corrupted_stats(f"Validation error: {e}")
         except Exception as e:
-            # 統計ファイルの読み込み失敗時もエラーを発生させる
+            # 予期しないエラーの場合は従来通りAnalysisErrorで停止
             raise AnalysisError(
                 f"キャッシュ統計ファイルの読み込みに失敗しました: {self.stats_file}. "
                 f"エラー詳細: {e}"
+            )
+
+    def _recover_from_corrupted_stats(self, error_detail: str) -> CacheStatistics:
+        """破損した統計ファイルからの回復処理
+
+        破損したファイルをバックアップし、初期状態で再生成する
+
+        Args:
+            error_detail: エラーの詳細情報
+
+        Returns:
+            CacheStatistics: 初期状態の統計情報
+        """
+        try:
+            # 破損ファイルをバックアップ
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            backup_path = self.stats_file.with_suffix(f".corrupted_{timestamp}.json")
+
+            if self.stats_file.exists():
+                self.stats_file.rename(backup_path)
+                logger.info(
+                    f"破損した統計ファイルをバックアップしました: {backup_path}"
+                )
+
+            # 初期統計情報を作成
+            initial_stats = CacheStatistics(
+                total_entries=0,
+                total_size_bytes=0,
+                hit_count=0,
+                miss_count=0,
+                expired_count=0,
+                oldest_entry=None,
+                newest_entry=None,
+                last_cleanup=None,
+            )
+
+            # 統計情報を更新して新しいファイルを保存
+            self._stats = initial_stats
+            self._save_statistics()
+
+            logger.info(f"統計ファイルを初期状態で再生成しました: {self.stats_file}")
+            return initial_stats
+
+        except Exception as recovery_error:
+            logger.error(
+                f"統計ファイル回復処理中にエラーが発生しました: {recovery_error}. "
+                f"初期統計情報を返します。"
+            )
+            # 回復処理が失敗しても、初期統計情報を返してシステムを継続
+            return CacheStatistics(
+                total_entries=0,
+                total_size_bytes=0,
+                hit_count=0,
+                miss_count=0,
+                expired_count=0,
+                oldest_entry=None,
+                newest_entry=None,
+                last_cleanup=None,
             )
 
     def _save_statistics(self) -> None:

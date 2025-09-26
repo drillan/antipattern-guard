@@ -10,14 +10,13 @@ CRITICAL原則適用:
 
 import tempfile
 from pathlib import Path
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 import pytest
 import yaml
 
 from antipattern_guard.core.exceptions import ConfigurationError, FileWriteError
 from antipattern_guard.core.models import (
-    ExecutionConfig,
     ProjectConfig,
     PromptsConfig,
     ConfigGeneratorSettings,
@@ -83,7 +82,7 @@ class TestConfigGeneratorConfigGeneration:
             model="",
             with_prompts=False,
             max_workers=4,
-            valid_models=["haiku", "sonnet", "opus"]
+            valid_models=["haiku", "sonnet", "opus"],
         )
 
         assert isinstance(config, ProjectConfig)
@@ -100,7 +99,7 @@ class TestConfigGeneratorConfigGeneration:
             model="sonnet",
             with_prompts=False,
             max_workers=4,
-            valid_models=["haiku", "sonnet", "opus"]
+            valid_models=["haiku", "sonnet", "opus"],
         )
 
         assert config.models.default == "sonnet"
@@ -114,7 +113,7 @@ class TestConfigGeneratorConfigGeneration:
             model="",
             with_prompts=True,
             max_workers=4,
-            valid_models=["haiku", "sonnet", "opus"]
+            valid_models=["haiku", "sonnet", "opus"],
         )
 
         assert config.models.default is None
@@ -128,7 +127,7 @@ class TestConfigGeneratorConfigGeneration:
             model="opus",
             with_prompts=True,
             max_workers=4,
-            valid_models=["haiku", "sonnet", "opus"]
+            valid_models=["haiku", "sonnet", "opus"],
         )
 
         assert config.models.default == "opus"
@@ -142,7 +141,7 @@ class TestConfigGeneratorConfigGeneration:
     ):
         """PromptsConfig動的インポートテスト"""
         from antipattern_guard.core.models import PromptsConfig
-        
+
         # 実際のPromptsConfigインスタンスを作成
         real_prompts = PromptsConfig()
         mock_prompts_config.return_value = real_prompts
@@ -151,7 +150,7 @@ class TestConfigGeneratorConfigGeneration:
             model="",
             with_prompts=True,
             max_workers=4,
-            valid_models=["haiku", "sonnet", "opus"]
+            valid_models=["haiku", "sonnet", "opus"],
         )
 
         mock_prompts_config.assert_called_once()
@@ -234,7 +233,9 @@ class TestConfigGeneratorConfigSaving:
 
         content = temp_generator.config_path.read_text(encoding="utf-8")
         assert "default: null" in content  # デフォルトモデルがnull
-        assert "# CLIデフォルトを使用" in content  # コメントで説明  # コメントアウトされた例
+        assert (
+            "# CLIデフォルトを使用" in content
+        )  # コメントで説明  # コメントアウトされた例
 
     @patch("pathlib.Path.write_text")
     def test_save_config_write_error(
@@ -340,8 +341,7 @@ class TestConfigGeneratorYAMLGeneration:
     def test_generate_yaml_models_section_when_present(self, temp_generator):
         """モデル別設定セクション（存在時）YAML生成テスト"""
         models_config = ModelsConfig(
-            valid=["haiku", "sonnet", "opus"],
-            default="sonnet"
+            valid=["haiku", "sonnet", "opus"], default="sonnet"
         )
         config = ProjectConfig(prompts=None, models=models_config)
 
@@ -506,7 +506,7 @@ class TestConfigGeneratorIntegration:
             model="opus",
             with_prompts=False,
             max_workers=4,
-            valid_models=["haiku", "sonnet", "opus"]
+            valid_models=["haiku", "sonnet", "opus"],
         )
 
         # 保存
@@ -529,7 +529,7 @@ class TestConfigGeneratorIntegration:
             model="sonnet",
             with_prompts=True,
             max_workers=4,
-            valid_models=["haiku", "sonnet", "opus"]
+            valid_models=["haiku", "sonnet", "opus"],
         )
 
         # 保存
@@ -551,7 +551,7 @@ class TestConfigGeneratorIntegration:
             model="haiku",
             with_prompts=False,
             max_workers=4,
-            valid_models=["haiku", "sonnet", "opus"]
+            valid_models=["haiku", "sonnet", "opus"],
         )
         temp_generator.save_config(config1)
 
@@ -560,7 +560,7 @@ class TestConfigGeneratorIntegration:
             model="opus",
             with_prompts=False,
             max_workers=4,
-            valid_models=["haiku", "sonnet", "opus"]
+            valid_models=["haiku", "sonnet", "opus"],
         )
         temp_generator.save_config(config2, force=True)
 
@@ -574,7 +574,7 @@ class TestConfigGeneratorIntegration:
             model="sonnet",
             with_prompts=False,
             max_workers=4,
-            valid_models=["haiku", "sonnet", "opus"]
+            valid_models=["haiku", "sonnet", "opus"],
         )
         temp_generator.save_config(config)
 
@@ -597,7 +597,7 @@ class TestConfigGeneratorErrorHandling:
     def test_error_propagation_from_initialization(self):
         """初期化エラーの適切な伝播テスト"""
         from antipattern_guard.utils.config import ConfigGeneratorSettings
-        
+
         with pytest.raises(ConfigurationError):
             settings = ConfigGeneratorSettings(base_dir=Path("/nonexistent"))
             ConfigGenerator(settings)
@@ -605,7 +605,7 @@ class TestConfigGeneratorErrorHandling:
     def test_error_propagation_from_save(self):
         """保存エラーの適切な伝播テスト"""
         from antipattern_guard.utils.config import ConfigGeneratorSettings
-        
+
         with tempfile.TemporaryDirectory() as temp_dir:
             base_dir = Path(temp_dir) / ".antipattern"
             base_dir.mkdir()
@@ -624,7 +624,7 @@ class TestConfigGeneratorErrorHandling:
     def test_error_propagation_from_load(self):
         """読み込みエラーの適切な伝播テスト"""
         from antipattern_guard.utils.config import ConfigGeneratorSettings
-        
+
         with tempfile.TemporaryDirectory() as temp_dir:
             base_dir = Path(temp_dir) / ".antipattern"
             base_dir.mkdir()

@@ -1,7 +1,14 @@
 version: "0.0.2"
 
-# model設定なし = Claude CLIのデフォルト値を使用（推奨）
-# model: sonnet  # 明示的に指定したい場合のみ記載（haiku/sonnet/opus）
+# 実行設定（必須）
+execution:
+  max_workers: 4  # 最大並列ワーカー数
+  timeout: 60          # タイムアウト（秒）
+
+# モデル設定（必須）
+models:
+  valid: ['haiku', 'sonnet', 'opus']  # 有効なモデルリスト
+  default: null                    # CLIデフォルトを使用
 
 # ルール設定
 rules:

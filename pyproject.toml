@@ -1,6 +1,6 @@
 [project]
 name = "antipattern-guard"
-version = "0.0.2"
+version = "0.0.3"
 description = "AI時代のアンチパターン検出システム - Claude CLI基盤による高速・高精度なコード分析"
 readme = "README.md"
 authors = [

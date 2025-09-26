@@ -638,16 +638,16 @@ class TestPromptManagerIntegration:
         # 初回読み込み（ファイルI/Oあり）
         original_read_text = Path.read_text
         read_count = 0
-        
+
         def counting_read_text(self, *args, **kwargs):
             nonlocal read_count
             read_count += 1
             return original_read_text(self, *args, **kwargs)
-        
+
         with patch.object(Path, "read_text", counting_read_text):
             prompt1 = temp_manager.load_prompt("system")
             assert read_count == 1
-            
+
             # 2回目読み込み（キャッシュから、ファイルI/Oなし）
             prompt2 = temp_manager.load_prompt("system")
             assert read_count == 1  # 読み込み回数は増えない
@@ -664,7 +664,7 @@ class TestPromptManagerErrorHandling:
         """初期化エラー耐性テスト"""
         # 不正なパスでも初期化が成功することを確認
         from antipattern_guard.utils.prompt_manager import PromptManagerSettings
-        
+
         settings = PromptManagerSettings(prompts_dir=Path("/nonexistent/path"))
         manager = PromptManager(settings)
 
@@ -678,7 +678,7 @@ class TestPromptManagerErrorHandling:
     def test_load_prompt_error_handling(self):
         """プロンプト読み込みエラーハンドリングテスト"""
         from antipattern_guard.utils.prompt_manager import PromptManagerSettings
-        
+
         with tempfile.TemporaryDirectory() as temp_dir:
             prompts_dir = Path(temp_dir) / "prompts"
             settings = PromptManagerSettings(prompts_dir=prompts_dir)
@@ -691,7 +691,7 @@ class TestPromptManagerErrorHandling:
     def test_create_default_prompts_error_tolerance(self):
         """デフォルトプロンプト作成エラー耐性テスト"""
         from antipattern_guard.utils.prompt_manager import PromptManagerSettings
-        
+
         settings = PromptManagerSettings(prompts_dir=Path("/readonly/path"))
         manager = PromptManager(settings)
 

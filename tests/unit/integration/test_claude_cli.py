@@ -420,7 +420,9 @@ class TestClaudeInterfaceUtilityMethods:
 
     def test_split_rules_multiple_rules(self, mock_interface):
         """複数ルール分割テスト"""
-        rules_content = "## security\nSecurity rules here\n\n## performance\nPerformance rules here"
+        rules_content = (
+            "## security\nSecurity rules here\n\n## performance\nPerformance rules here"
+        )
         result = mock_interface._split_rules(rules_content)
 
         assert len(result) == 2

@@ -568,6 +568,24 @@ class CacheStatistics(BaseModel):
     newest_entry: Optional[datetime] = Field(None, description="最新エントリ日時")
     last_cleanup: Optional[datetime] = Field(None, description="最終クリーンアップ日時")
 
+    @field_validator("oldest_entry", "newest_entry", "last_cleanup", mode="before")
+    @classmethod
+    def validate_datetime_fields(cls, value: Any) -> Optional[datetime]:
+        """空文字列をNoneに変換するバリデーター
+
+        シリアライザーで None → "" に変換されたデータを
+        デシリアライズ時に "" → None に戻すための処理
+
+        Args:
+            value: バリデーション対象の値
+
+        Returns:
+            Optional[datetime]: 空文字列の場合は None、それ以外はそのまま
+        """
+        if value == "" or value is None:
+            return None
+        return value
+
     @property
     def hit_rate(self) -> float:
         """ヒット率を計算"""

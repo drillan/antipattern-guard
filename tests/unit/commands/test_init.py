@@ -590,7 +590,7 @@ class TestInitCommandIntegration:
                             model="",
                             with_prompts=True,
                             max_workers=4,
-                            valid_models=["haiku", "sonnet", "opus"]
+                            valid_models=["haiku", "sonnet", "opus"],
                         )
                         mock_cg_instance.save_config.assert_called_once_with(
                             mock_config, force=False
@@ -628,7 +628,7 @@ class TestInitCommandIntegration:
                     model="opus",
                     with_prompts=False,
                     max_workers=4,
-                    valid_models=["haiku", "sonnet", "opus"]
+                    valid_models=["haiku", "sonnet", "opus"],
                 )
 
                 # forceオプションが適切に伝播されることを確認

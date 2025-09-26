@@ -639,7 +639,9 @@ class TestFileHandlerReadFileContent:
 
             # UTF-8で読み込めることを確認（BOMは含まれる可能性がある）
             result = handler.read_file_content(bom_file)
-            assert result.strip('\ufeff') == content  # BOMを除去して比較  # BOMは除去される
+            assert (
+                result.strip("\ufeff") == content
+            )  # BOMを除去して比較  # BOMは除去される
 
     def test_read_file_content_with_permission_error(self):
         """権限エラーテスト"""
@@ -649,7 +651,10 @@ class TestFileHandlerReadFileContent:
             file_path = Path(temp_file.name)
 
             # ファイル読み込み時のPermissionErrorをモック
-            with patch("pathlib.Path.read_text", side_effect=PermissionError("Permission denied")):
+            with patch(
+                "pathlib.Path.read_text",
+                side_effect=PermissionError("Permission denied"),
+            ):
                 with patch("pathlib.Path.exists", return_value=True):
                     with pytest.raises(PermissionError):
                         handler.read_file_content(file_path)
@@ -698,9 +703,7 @@ class TestFileHandlerGetFileStats:
 
             # 通常ファイル
             normal_file = temp_path / "test_file.py"
-            normal_content = (
-                "# Python file\nprint('Hello, World!')\n\n# End of file\n"
-            )
+            normal_content = "# Python file\nprint('Hello, World!')\n\n# End of file\n"
             normal_file.write_text(normal_content, encoding="utf-8")
 
             # 空ファイル
