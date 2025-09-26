@@ -2,7 +2,7 @@
 
 **Antipattern Guardの包括的な設定方法**
 
-Antipattern Guardは柔軟な設定システムにより、様々なプロジェクトニーズに対応します。このガイドでは、設定ファイル、環境変数、コマンドラインオプションの詳細な使用方法を説明します。
+Antipattern Guardは config.yaml 中心の統合設定システムにより、様々なプロジェクトニーズに対応します。このガイドでは、統合設計における設定ファイルとコマンドラインオプションの詳細な使用方法を説明します。
 
 ## ⚙️ 設定システム概要
 
@@ -11,58 +11,57 @@ Antipattern Guardは柔軟な設定システムにより、様々なプロジェ
 Antipattern Guardは以下の優先順位で設定を適用します（上位が優先）：
 
 1. **コマンドラインオプション** （最高優先度）
-2. **環境変数** (`ANTIPATTERN_*`)
-3. **プロジェクト設定** (`.antipattern/config.yaml`)
-4. **ユーザー設定** (`~/.antipattern/config.yaml`)
-5. **デフォルト値** （最低優先度）
+2. **プロジェクト設定** (`.antipattern/config.yaml`)
+3. **デフォルト値** （最低優先度）
+
+**注意**: v0.0.2以降、環境変数での設定は廃止され、config.yaml中心の統合設計に変更されました。
 
 ### 設定ファイルの場所
 
 ```
-~/.antipattern/config.yaml        # ユーザーグローバル設定
-./project/.antipattern/config.yaml # プロジェクト固有設定
+./project/.antipattern/config.yaml # プロジェクト固有設定（推奨）
 ```
+
+**統合設計**: プロジェクトごとのconfig.yamlで全設定を管理します。
 
 ## 📄 config.yaml 完全リファレンス
 
 ### 基本設定
 
 ```yaml
-# .antipattern/config.yaml
-version: "1.0.0"
+# .antipattern/config.yaml - 統合設計による完全設定
+version: "0.0.2"
 
-# Claude モデル設定（省略推奨：Claude CLIのデフォルトを使用）
-# model: "sonnet"  # haiku, sonnet, opus
+# 実行設定（必須）
+execution:
+  max_workers: 4  # 最大並列ワーカー数
+  timeout: 60     # タイムアウト（秒）
 
-# 基本設定
-output:
-  format: "json"           # JSON出力を基本とする
-  auto_save: true          # 自動保存有効
-  rich_display: true       # Rich形式のコンソール表示
-  save_location: "results" # 保存先ディレクトリ（.antipattern/ からの相対パス）
+# モデル設定（必須）
+models:
+  valid: ['haiku', 'sonnet', 'opus']  # 有効なモデルリスト
+  default: sonnet  # デフォルトモデル
 
 # ルール設定
 rules:
   sources:
     - ".antipattern/rules/*.md"
     - ".antipattern/rules/*.yaml"
-  auto_discover: true      # ルールファイル自動発見
-  compression:
-    enabled: true          # ルール圧縮有効
-    cache_results: true    # 圧縮結果キャッシュ
+    - ".claude/antipatterns"
+  auto_discover: true
+
+# 出力設定
+output:
+  format: "json"
+  auto_save: true
+  rich_display: true
+  default_dir: ".antipattern/results"
 
 # キャッシュ設定
 cache:
   enabled: true
-  ttl: 3600               # 1時間（秒）
-  max_size: "1GB"         # 最大キャッシュサイズ
-  location: "cache"       # キャッシュディレクトリ
-
-# パフォーマンス設定
-performance:
-  timeout: 60             # 分析タイムアウト（秒）
-  max_workers: null       # null = CPU数に自動調整
-  memory_limit: "1GB"     # メモリ使用制限
+  ttl: 3600  # 秒
+  directory: ".antipattern/cache"
 ```
 
 ### プロンプト設定
@@ -84,26 +83,30 @@ prompts:
     {content}
 ```
 
-### モデル別設定
+### プロンプト設定（オプション）
 
 ```yaml
-# モデル別の詳細設定
-models:
+# プロンプト設定（--with-prompts オプション使用時）
+prompts:
+  system: "prompts/system.md"          # システムプロンプト
+  detection: "prompts/detection.md"    # 検出指示
+  compression: "prompts/compression.md" # 圧縮指示
+```
+
+### レガシー互換設定（後方互換性）
+
+```yaml
+# 旧モデル別設定（後方互換性のみ）
+legacy_models:
   haiku:
     timeout: 30
     max_tokens: 1000
-    temperature: 0.1
-    description: "高速・低コスト分析"
   sonnet:
     timeout: 60
     max_tokens: 2000
-    temperature: 0.0
-    description: "バランス型分析"
   opus:
     timeout: 120
     max_tokens: 4000
-    temperature: 0.0
-    description: "高精度分析"
 ```
 
 ### 高度な設定
@@ -148,56 +151,46 @@ advanced:
     backup_count: 5
 ```
 
-## 🌍 環境変数設定
+## 🔧 CLIオプション設定
 
-### 主要な環境変数
+### 主要なCLIオプション
 
 ```bash
-# Claude API設定
+# 基本的な使用方法
+uv run antipattern check src/ --rules .antipattern/rules/*.md
+
+# モデルを指定（config.yamlのdefaultを上書き）
+uv run antipattern check src/ --rules .antipattern/rules/*.md --model haiku
+
+# タイムアウトを指定（config.yamlの設定を上書き）
+uv run antipattern check src/ --rules .antipattern/rules/*.md --timeout 120
+
+# 最大並列数を指定
+uv run antipattern check src/ --rules .antipattern/rules/*.md --max-workers 8
+
+# カスタム設定ファイルを使用
+uv run antipattern check src/ --rules .antipattern/rules/*.md --config custom-config.yaml
+```
+
+### CLIオプションと設定ファイルの対応
+
+| CLIオプション | config.yaml設定 | 説明 |
+|---------------|----------------|------|
+| `--model` | `models.default` | 使用するClaudeモデル |
+| `--timeout` | `execution.timeout` | タイムアウト時間（秒） |
+| `--max-workers` | `execution.max_workers` | 最大並列数 |
+| `--config` | - | 設定ファイルパス |
+| `--debug` | - | デバッグモード |
+| `--dry-run` | - | 設定確認モード |
+
+### API キー設定
+
+```bash
+# Claude CLIの認証（推奨）
 export ANTHROPIC_API_KEY="your_api_key"
 
-# Antipattern Guard設定
-export ANTIPATTERN_MODEL="sonnet"
-export ANTIPATTERN_TIMEOUT="90"
-export ANTIPATTERN_CACHE="true"
-export ANTIPATTERN_OUTPUT_FORMAT="json"
-export ANTIPATTERN_AUTO_SAVE="true"
-
-# デバッグ設定
-export ANTIPATTERN_DEBUG="false"
-export ANTIPATTERN_VERBOSE="false"
-export ANTIPATTERN_LOG_LEVEL="INFO"
-```
-
-### 環境変数とCLIオプションの対応
-
-| 環境変数 | CLIオプション | 説明 |
-|----------|---------------|------|
-| `ANTIPATTERN_MODEL` | `--model` | 使用するClaudeモデル |
-| `ANTIPATTERN_TIMEOUT` | `--timeout` | タイムアウト時間（秒） |
-| `ANTIPATTERN_CACHE` | `--cache/--no-cache` | キャッシュ使用 |
-| `ANTIPATTERN_OUTPUT_FORMAT` | `--json/--no-json` | 出力形式 |
-| `ANTIPATTERN_MAX_WORKERS` | `--max-workers` | 最大並列数 |
-| `ANTIPATTERN_SYSTEM_PROMPT` | `--system-prompt` | システムプロンプト |
-| `ANTIPATTERN_DEBUG` | `--debug` | デバッグモード |
-| `ANTIPATTERN_VERBOSE` | `--verbose` | 詳細出力 |
-
-### 環境変数ファイル（.env）
-
-```bash
-# .env ファイル例
-ANTHROPIC_API_KEY=sk-ant-xxxxx
-ANTIPATTERN_MODEL=sonnet
-ANTIPATTERN_TIMEOUT=60
-ANTIPATTERN_CACHE=true
-ANTIPATTERN_AUTO_SAVE=true
-ANTIPATTERN_MAX_WORKERS=4
-```
-
-```bash
-# .env ファイルの読み込み
-source .env
-uv run antipattern check src/ --rules .antipattern/rules/*.md
+# または Claude CLIで認証設定
+claude auth login
 ```
 
 ## 🏗️ プロジェクト別設定例
@@ -403,14 +396,21 @@ JSON形式で検出結果を返してください。
 ### 設定ファイルの妥当性確認
 
 ```bash
-# 設定内容の表示
-uv run antipattern config show
+# 現在の設定ファイルの確認
+cat .antipattern/config.yaml
 
-# 実効設定（全優先度適用後）の確認
-uv run antipattern config show --effective
+# 設定が有効か確認（dry-run）
+uv run antipattern check sample.py --rules .antipattern/rules/dry_violation.md --dry-run
 
-# JSON形式で出力
-uv run antipattern config show --json
+# 統合設計での設定確認例
+🔍 設定確認 (Dry Run):
+  設定ファイル: /project/.antipattern/config.yaml
+  分析対象: sample.py
+  ルール: .antipattern/rules/dry_violation.md
+  モデル: sonnet
+  タイムアウト: 60秒
+  最大並列数: 4
+  再帰的検索: True
 ```
 
 ### 設定テスト実行
@@ -437,23 +437,23 @@ uv run antipattern check src/ --rules .antipattern/rules/*.md --model haiku
 # タイムアウトを延長
 uv run antipattern check large-file.py --rules .antipattern/rules/*.md --timeout 300
 
-# キャッシュを無効化
-uv run antipattern check src/ --rules .antipattern/rules/*.md --no-cache
+# デバッグモードで実行
+uv run antipattern check src/ --rules .antipattern/rules/*.md --debug
 ```
 
 ### プロファイル別設定
 
-```bash
-# 開発環境プロファイル
-export ANTIPATTERN_PROFILE=development
-export ANTIPATTERN_MODEL=haiku
-export ANTIPATTERN_TIMEOUT=30
+**統合設計**: v0.0.2以降は環境変数に依存せず、config.yaml中心の設定管理になりました。
 
-# 本番環境プロファイル
-export ANTIPATTERN_PROFILE=production
-export ANTIPATTERN_MODEL=sonnet
-export ANTIPATTERN_TIMEOUT=90
-export ANTIPATTERN_LOG_LEVEL=ERROR
+```bash
+# 開発環境での設定例（CLIオプション使用）
+uv run antipattern check src/ --rules .antipattern/rules/*.md --model haiku --timeout 30
+
+# 本番環境での設定例
+uv run antipattern check src/ --rules .antipattern/rules/*.md --model sonnet --timeout 90
+
+# プロジェクト初期化（統合設計）
+uv run antipattern init --with-samples --max-workers 4 --model sonnet
 ```
 
 ## 🔒 セキュリティ設定
@@ -486,11 +486,11 @@ chmod 700 .antipattern/
 #### 設定が反映されない
 
 ```bash
-# 設定優先度の確認
-uv run antipattern config show --effective
+# 設定ファイル内容の確認
+cat .antipattern/config.yaml
 
-# 設定ファイルの構文確認
-uv run antipattern config validate .antipattern/config.yaml
+# 設定の妥当性をdry-runで確認
+uv run antipattern check sample.py --rules .antipattern/rules/*.md --dry-run
 ```
 
 #### プロンプトファイルが読み込めない
@@ -503,14 +503,14 @@ ls -la .antipattern/prompts/
 ls -la .antipattern/prompts/*.md
 ```
 
-#### 環境変数が認識されない
+#### 設定項目が認識されない
 
 ```bash
-# 環境変数の確認
-env | grep ANTIPATTERN
+# 設定ファイルが存在するか確認
+ls -la .antipattern/config.yaml
 
-# 設定の確認
-uv run antipattern config show --json | jq '.sources'
+# YAMLファイルの構文確認
+python -c "import yaml; yaml.safe_load(open('.antipattern/config.yaml'))"
 ```
 
 ## 📚 参考情報

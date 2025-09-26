@@ -225,7 +225,12 @@ class ClaudeInterface:
             str: プロンプト文字列
         """
         # PromptManagerを使用してプロンプトを構築
-        prompt_manager = PromptManager()
+        from ..core.models import PromptManagerSettings
+
+        prompt_settings = PromptManagerSettings(
+            prompts_dir=Path(".antipattern/prompts")
+        )
+        prompt_manager = PromptManager(prompt_settings)
 
         variables = {
             "file_name": file_path.name,

@@ -22,6 +22,7 @@ from antipattern_guard.core.models import (
     FileAnalysisResult,
     Violation,
     Severity,
+    OutputManagerSettings,
 )
 from antipattern_guard.utils.output import OutputManager, RichOutputManager
 
@@ -31,38 +32,45 @@ class TestOutputManagerInitialization:
 
     def test_initialization_default_config(self):
         """デフォルト設定での初期化テスト"""
-        manager = OutputManager()
+        settings = OutputManagerSettings(output_dir=Path(".antipattern"))
+        manager = OutputManager(settings)
 
-        assert manager.config == {}
-        assert manager.base_dir == Path(".antipattern")
+        assert manager.output_dir == Path(".antipattern")
+        assert manager.settings.output_format == "json"
 
     def test_initialization_with_config(self):
         """設定指定での初期化テスト"""
-        config = {"output_dir": "/custom/output"}
-        manager = OutputManager(config)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output_dir = Path(temp_dir) / "custom" / "output"
+            settings = OutputManagerSettings(
+                output_dir=output_dir, output_format="yaml", verbose=True
+            )
+            manager = OutputManager(settings)
 
-        assert manager.config == config
-        assert manager.base_dir == Path("/custom/output")
+            assert manager.output_dir == output_dir
+            assert manager.settings.output_format == "yaml"
+            assert manager.settings.verbose
 
-    def test_initialization_none_config(self):
-        """None設定での初期化テスト"""
-        manager = OutputManager(None)
+    def test_initialization_pathlib_compatibility(self):
+        """Pathlibオブジェクトの互換性テスト"""
+        settings = OutputManagerSettings(output_dir=Path(".antipattern"))
+        manager = OutputManager(settings)
 
-        assert manager.config == {}
-        assert manager.base_dir == Path(".antipattern")
+        assert isinstance(manager.output_dir, Path)
+        assert isinstance(manager.settings.output_dir, Path)
 
     def test_ensure_directories_creation(self):
         """必要ディレクトリ作成テスト"""
         with tempfile.TemporaryDirectory() as temp_dir:
-            config = {"output_dir": temp_dir}
-            _ = OutputManager(config)
+            settings = OutputManagerSettings(output_dir=Path(temp_dir))
+            manager = OutputManager(
+                settings
+            )  # Creates directories during initialization
+            assert manager  # Ensure manager is created
 
             expected_dirs = [
                 Path(temp_dir) / "results",
                 Path(temp_dir) / "logs",
-                Path(temp_dir) / "prompts",
-                Path(temp_dir) / "cache" / "rules",
-                Path(temp_dir) / "cache" / "analysis",
             ]
 
             for dir_path in expected_dirs:
@@ -76,8 +84,9 @@ class TestOutputManagerInitialization:
 
         # エラーが発生してもプログラムが続行できることを確認
         # exist_ok=Trueのため、エラーは無視される
-        manager = OutputManager()
-        assert manager.base_dir == Path(".antipattern")
+        settings = OutputManagerSettings(output_dir=Path(".antipattern"))
+        manager = OutputManager(settings)
+        assert manager.output_dir == Path(".antipattern")
 
 
 class TestOutputManagerResultSaving:
@@ -87,8 +96,10 @@ class TestOutputManagerResultSaving:
     def temp_manager(self):
         """テスト用OutputManagerフィクスチャ"""
         with tempfile.TemporaryDirectory() as temp_dir:
-            config = {"output_dir": temp_dir, "auto_save": True}
-            yield OutputManager(config)
+            settings = OutputManagerSettings(
+                output_dir=Path(temp_dir), output_format="json", verbose=True
+            )
+            yield OutputManager(settings)
 
     @pytest.fixture
     def sample_result(self):
@@ -122,7 +133,7 @@ class TestOutputManagerResultSaving:
         self, temp_manager, sample_result
     ):
         """明示的ファイルパス指定での保存テスト"""
-        output_file = temp_manager.base_dir / "custom_result.json"
+        output_file = temp_manager.output_dir / "custom_result.json"
 
         result_path = temp_manager.save_result(sample_result, output_path=output_file)
 
@@ -138,7 +149,7 @@ class TestOutputManagerResultSaving:
         self, temp_manager, sample_result
     ):
         """明示的ディレクトリパス指定での保存テスト"""
-        output_dir = temp_manager.base_dir / "custom_dir"
+        output_dir = temp_manager.output_dir / "custom_dir"
         output_dir.mkdir()
 
         result_path = temp_manager.save_result(sample_result, output_path=output_dir)
@@ -157,18 +168,20 @@ class TestOutputManagerResultSaving:
             result_path = temp_manager.save_result(sample_result)
 
             assert result_path is not None
-            expected_dir = temp_manager.base_dir / "results" / "2024-01-15"
+            expected_dir = temp_manager.output_dir / "results" / "2024-01-15"
             assert result_path.parent == expected_dir
             assert "14-30-45" in result_path.name
             assert result_path.exists()
 
-    def test_save_result_auto_save_disabled(self, temp_manager, sample_result):
+    def test_save_result_auto_save_disabled(self, sample_result):
         """自動保存無効での保存スキップテスト"""
-        temp_manager.config["auto_save"] = False
+        with tempfile.TemporaryDirectory() as temp_dir:
+            settings = OutputManagerSettings(output_dir=Path(temp_dir), auto_save=False)
+            temp_manager = OutputManager(settings)
 
-        result_path = temp_manager.save_result(sample_result)
+            result_path = temp_manager.save_result(sample_result)
 
-        assert result_path is None
+            assert result_path is None
 
     @patch("antipattern_guard.utils.output.Path.write_text")
     def test_save_result_write_error(
@@ -212,12 +225,12 @@ class TestOutputManagerTimestampedPath:
     def temp_manager(self):
         """テスト用OutputManagerフィクスチャ"""
         with tempfile.TemporaryDirectory() as temp_dir:
-            config = {"output_dir": temp_dir}
-            yield OutputManager(config)
+            settings = OutputManagerSettings(output_dir=Path(temp_dir))
+            yield OutputManager(settings)
 
     def test_generate_timestamped_path_format(self, temp_manager):
         """タイムスタンプ付きパス生成形式テスト"""
-        test_dir = temp_manager.base_dir / "test"
+        test_dir = temp_manager.output_dir / "test"
         test_dir.mkdir()
 
         with patch("antipattern_guard.utils.output.datetime") as mock_datetime:
@@ -231,7 +244,7 @@ class TestOutputManagerTimestampedPath:
 
     def test_generate_timestamped_path_different_times(self, temp_manager):
         """異なる時刻でのパス生成テスト"""
-        test_dir = temp_manager.base_dir / "test"
+        test_dir = temp_manager.output_dir / "test"
         test_dir.mkdir()
 
         times = [
@@ -260,8 +273,8 @@ class TestOutputManagerDebugLog:
     def temp_manager(self):
         """テスト用OutputManagerフィクスチャ"""
         with tempfile.TemporaryDirectory() as temp_dir:
-            config = {"output_dir": temp_dir}
-            yield OutputManager(config)
+            settings = OutputManagerSettings(output_dir=Path(temp_dir))
+            yield OutputManager(settings)
 
     def test_save_debug_log_success(self, temp_manager):
         """デバッグログ保存成功テスト"""
@@ -273,7 +286,7 @@ class TestOutputManagerDebugLog:
 
             log_path = temp_manager.save_debug_log(log_content)
 
-            expected_dir = temp_manager.base_dir / "logs" / "2024-01-15"
+            expected_dir = temp_manager.output_dir / "logs" / "2024-01-15"
             assert log_path.parent == expected_dir
             assert "14-30-45" in log_path.name
             assert log_path.name.endswith("_debug.log")
@@ -288,7 +301,7 @@ class TestOutputManagerDebugLog:
         log_content = "Test log"
 
         # ログディレクトリが存在しないことを確認
-        log_dir = temp_manager.base_dir / "logs"
+        log_dir = temp_manager.output_dir / "logs"
         if log_dir.exists():
             import shutil
 
@@ -737,8 +750,8 @@ class TestOutputManagersIntegration:
     def integrated_setup(self):
         """統合テストセットアップ"""
         with tempfile.TemporaryDirectory() as temp_dir:
-            config = {"output_dir": temp_dir, "auto_save": True}
-            output_manager = OutputManager(config)
+            settings = OutputManagerSettings(output_dir=Path(temp_dir))
+            output_manager = OutputManager(settings)
             rich_manager = RichOutputManager()
             yield output_manager, rich_manager, temp_dir
 
@@ -809,8 +822,8 @@ class TestOutputManagersErrorHandling:
     def test_output_manager_error_propagation(self):
         """OutputManagerエラー伝播テスト"""
         with tempfile.TemporaryDirectory() as temp_dir:
-            config = {"output_dir": temp_dir}
-            manager = OutputManager(config)
+            settings = OutputManagerSettings(output_dir=Path(temp_dir))
+            manager = OutputManager(settings)
 
             # 不正なオブジェクトで保存エラーをテスト
             invalid_result = Mock()

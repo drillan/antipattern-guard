@@ -50,82 +50,94 @@ class TestInitCommandBasics:
         """デフォルト設定での初期化テスト"""
         runner = CliRunner()
 
-        with patch("antipattern_guard.commands.init.DirectoryManager") as mock_dm:
-            with patch("antipattern_guard.commands.init.ConfigGenerator") as mock_cg:
-                # DirectoryManagerのモック設定
-                mock_dm_instance = Mock()
-                mock_dm_instance.check_exists.return_value = False
-                mock_dm.return_value = mock_dm_instance
+        with patch("os.environ", {"ANTIPATTERN_VALID_MODELS": "haiku,sonnet,opus"}):
+            with patch("antipattern_guard.commands.init.DirectoryManager") as mock_dm:
+                with patch(
+                    "antipattern_guard.commands.init.ConfigGenerator"
+                ) as mock_cg:
+                    # DirectoryManagerのモック設定
+                    mock_dm_instance = Mock()
+                    mock_dm_instance.check_exists.return_value = False
+                    mock_dm.return_value = mock_dm_instance
 
-                # ConfigGeneratorのモック設定
-                mock_cg_instance = Mock()
-                mock_config = {"version": "0.0.2"}
-                mock_cg_instance.generate_config.return_value = mock_config
-                mock_cg.return_value = mock_cg_instance
+                    # ConfigGeneratorのモック設定
+                    mock_cg_instance = Mock()
+                    mock_config = {"version": "0.0.2"}
+                    mock_cg_instance.generate_config.return_value = mock_config
+                    mock_cg.return_value = mock_cg_instance
 
-                result = runner.invoke(app, ["init"])
+                    result = runner.invoke(app, ["init"])
 
-                assert result.exit_code == 0
-                assert "Creating .antipattern directory structure" in result.stdout
-                assert "Generated config.yaml" in result.stdout
-                assert "Initialization complete" in result.stdout
+                    assert result.exit_code == 0
+                    assert "Creating .antipattern directory structure" in result.stdout
+                    assert "Generated config.yaml" in result.stdout
+                    assert "Initialization complete" in result.stdout
 
-                # 各メソッドの呼び出し確認
-                mock_dm_instance.check_exists.assert_called_once()
-                mock_dm_instance.initialize_structure.assert_called_once_with(
-                    force=False
-                )
-                mock_cg_instance.generate_config.assert_called_once_with(
-                    model=None, with_prompts=False
-                )
-                mock_cg_instance.save_config.assert_called_once_with(
-                    mock_config, force=False
-                )
+                    # 各メソッドの呼び出し確認
+                    mock_dm_instance.check_exists.assert_called_once()
+                    mock_dm_instance.initialize_structure.assert_called_once_with(
+                        force=False
+                    )
+                    mock_cg_instance.generate_config.assert_called_once_with(
+                        model="",
+                        with_prompts=False,
+                        max_workers=4,
+                        valid_models=["haiku", "sonnet", "opus"],
+                    )
+                    mock_cg_instance.save_config.assert_called_once_with(
+                        mock_config, force=False
+                    )
 
     def test_init_command_with_all_options(self):
         """全オプション付きで初期化テスト"""
         runner = CliRunner()
 
-        with patch("antipattern_guard.commands.init.DirectoryManager") as mock_dm:
-            with patch("antipattern_guard.commands.init.ConfigGenerator") as mock_cg:
-                # DirectoryManagerのモック設定
-                mock_dm_instance = Mock()
-                mock_dm_instance.check_exists.return_value = False
-                mock_dm_instance.base_dir = Path(".antipattern")
-                mock_dm.return_value = mock_dm_instance
+        with patch("os.environ", {"ANTIPATTERN_VALID_MODELS": "haiku,sonnet,opus"}):
+            with patch("antipattern_guard.commands.init.DirectoryManager") as mock_dm:
+                with patch(
+                    "antipattern_guard.commands.init.ConfigGenerator"
+                ) as mock_cg:
+                    # DirectoryManagerのモック設定
+                    mock_dm_instance = Mock()
+                    mock_dm_instance.check_exists.return_value = False
+                    mock_dm_instance.base_dir = Path(".antipattern")
+                    mock_dm.return_value = mock_dm_instance
 
-                # ConfigGeneratorのモック設定
-                mock_cg_instance = Mock()
-                mock_config = {"version": "0.0.2", "model": "sonnet"}
-                mock_cg_instance.generate_config.return_value = mock_config
-                mock_cg.return_value = mock_cg_instance
+                    # ConfigGeneratorのモック設定
+                    mock_cg_instance = Mock()
+                    mock_config = {"version": "0.0.2", "model": "sonnet"}
+                    mock_cg_instance.generate_config.return_value = mock_config
+                    mock_cg.return_value = mock_cg_instance
 
-                result = runner.invoke(
-                    app,
-                    [
-                        "init",
-                        "--interactive",
-                        "--with-samples",
-                        "--with-prompts",
-                        "--force",
-                        "--model",
-                        "sonnet",
-                        "--no-gitignore",
-                    ],
-                )
+                    result = runner.invoke(
+                        app,
+                        [
+                            "init",
+                            "--interactive",
+                            "--with-samples",
+                            "--with-prompts",
+                            "--force",
+                            "--model",
+                            "sonnet",
+                            "--no-gitignore",
+                        ],
+                    )
 
-                assert result.exit_code == 0
-                assert "対話式設定モード" in result.stdout
-                assert "Creating sample rules" in result.stdout
-                assert "Creating prompt templates" in result.stdout
+                    assert result.exit_code == 0
+                    assert "対話式設定モード" in result.stdout
+                    assert "Creating sample rules" in result.stdout
+                    assert "Creating prompt templates" in result.stdout
 
-                # オプション通りの呼び出し確認
-                mock_cg_instance.generate_config.assert_called_once_with(
-                    model="sonnet", with_prompts=True
-                )
-                mock_dm_instance.create_sample_rules.assert_called_once()
-                mock_dm_instance.create_prompt_templates.assert_called_once()
-                mock_dm_instance.update_gitignore.assert_not_called()  # --no-gitignore
+                    # オプション通りの呼び出し確認
+                    mock_cg_instance.generate_config.assert_called_once_with(
+                        model="sonnet",
+                        with_prompts=True,
+                        max_workers=4,
+                        valid_models=["haiku", "sonnet", "opus"],
+                    )
+                    mock_dm_instance.create_sample_rules.assert_called_once()
+                    mock_dm_instance.create_prompt_templates.assert_called_once()
+                    mock_dm_instance.update_gitignore.assert_not_called()  # --no-gitignore
 
 
 class TestInitCommandValidation:
@@ -135,15 +147,18 @@ class TestInitCommandValidation:
         """無効なモデルパラメータエラーテスト"""
         runner = CliRunner()
 
-        with patch("antipattern_guard.commands.init.DirectoryManager") as mock_dm:
-            mock_dm_instance = Mock()
-            mock_dm_instance.check_exists.return_value = False
-            mock_dm.return_value = mock_dm_instance
+        with patch("os.environ", {"ANTIPATTERN_VALID_MODELS": "haiku,sonnet,opus"}):
+            with patch("antipattern_guard.commands.init.DirectoryManager") as mock_dm:
+                mock_dm_instance = Mock()
+                mock_dm_instance.check_exists.return_value = False
+                mock_dm.return_value = mock_dm_instance
 
-            result = runner.invoke(app, ["init", "--model", "invalid_model"])
+                result = runner.invoke(app, ["init", "--model", "invalid_model"])
 
-            assert result.exit_code == 1
-            assert "無効なモデル" in result.stdout
+                assert result.exit_code == 1
+                assert (
+                    "無効なモデル" in result.stderr or "無効なモデル" in result.stdout
+                )
 
     def test_valid_model_parameters(self):
         """有効なモデルパラメータテスト"""
@@ -151,67 +166,79 @@ class TestInitCommandValidation:
 
         valid_models = ["haiku", "sonnet", "opus"]
 
-        for model in valid_models:
-            with patch("antipattern_guard.commands.init.DirectoryManager") as mock_dm:
+        with patch("os.environ", {"ANTIPATTERN_VALID_MODELS": "haiku,sonnet,opus"}):
+            for model in valid_models:
                 with patch(
-                    "antipattern_guard.commands.init.ConfigGenerator"
-                ) as mock_cg:
-                    mock_dm_instance = Mock()
-                    mock_dm_instance.check_exists.return_value = False
-                    mock_dm.return_value = mock_dm_instance
+                    "antipattern_guard.commands.init.DirectoryManager"
+                ) as mock_dm:
+                    with patch(
+                        "antipattern_guard.commands.init.ConfigGenerator"
+                    ) as mock_cg:
+                        mock_dm_instance = Mock()
+                        mock_dm_instance.check_exists.return_value = False
+                        mock_dm.return_value = mock_dm_instance
 
-                    mock_cg_instance = Mock()
-                    mock_cg_instance.generate_config.return_value = {"model": model}
-                    mock_cg.return_value = mock_cg_instance
+                        mock_cg_instance = Mock()
+                        mock_cg_instance.generate_config.return_value = {"model": model}
+                        mock_cg.return_value = mock_cg_instance
 
-                    result = runner.invoke(app, ["init", "--model", model])
+                        result = runner.invoke(app, ["init", "--model", model])
 
-                    assert result.exit_code == 0, f"Model {model} should be valid"
-                    mock_cg_instance.generate_config.assert_called_once_with(
-                        model=model, with_prompts=False
-                    )
+                        assert result.exit_code == 0, f"Model {model} should be valid"
+                        mock_cg_instance.generate_config.assert_called_once_with(
+                            model=model,
+                            with_prompts=False,
+                            max_workers=4,
+                            valid_models=["haiku", "sonnet", "opus"],
+                        )
 
     def test_existing_project_without_force(self):
         """既存プロジェクト・forceなしエラーテスト"""
         runner = CliRunner()
 
-        with patch("antipattern_guard.commands.init.DirectoryManager") as mock_dm:
-            mock_dm_instance = Mock()
-            mock_dm_instance.check_exists.return_value = True  # 既存プロジェクト
-            mock_dm.return_value = mock_dm_instance
+        with patch("os.environ", {"ANTIPATTERN_VALID_MODELS": "haiku,sonnet,opus"}):
+            with patch("antipattern_guard.commands.init.DirectoryManager") as mock_dm:
+                mock_dm_instance = Mock()
+                mock_dm_instance.check_exists.return_value = True  # 既存プロジェクト
+                mock_dm.return_value = mock_dm_instance
 
-            result = runner.invoke(app, ["init"])
+                result = runner.invoke(app, ["init"])
 
-            assert result.exit_code == 1
-            assert ".antipattern already exists" in result.stderr
-            assert "Use --force to overwrite" in result.stderr
+                assert result.exit_code == 1
+                assert ".antipattern already exists" in result.stderr
+                assert "Use --force to overwrite" in result.stderr
 
     def test_existing_project_with_force(self):
         """既存プロジェクト・force付きテスト"""
         runner = CliRunner()
 
-        with patch("antipattern_guard.commands.init.DirectoryManager") as mock_dm:
-            with patch("antipattern_guard.commands.init.ConfigGenerator") as mock_cg:
-                mock_dm_instance = Mock()
-                mock_dm_instance.check_exists.return_value = True  # 既存プロジェクト
-                mock_dm.return_value = mock_dm_instance
+        with patch("os.environ", {"ANTIPATTERN_VALID_MODELS": "haiku,sonnet,opus"}):
+            with patch("antipattern_guard.commands.init.DirectoryManager") as mock_dm:
+                with patch(
+                    "antipattern_guard.commands.init.ConfigGenerator"
+                ) as mock_cg:
+                    mock_dm_instance = Mock()
+                    mock_dm_instance.check_exists.return_value = (
+                        True  # 既存プロジェクト
+                    )
+                    mock_dm.return_value = mock_dm_instance
 
-                mock_cg_instance = Mock()
-                mock_cg_instance.generate_config.return_value = {"version": "0.0.2"}
-                mock_cg.return_value = mock_cg_instance
+                    mock_cg_instance = Mock()
+                    mock_cg_instance.generate_config.return_value = {"version": "0.0.2"}
+                    mock_cg.return_value = mock_cg_instance
 
-                result = runner.invoke(app, ["init", "--force"])
+                    result = runner.invoke(app, ["init", "--force"])
 
-                assert result.exit_code == 0
-                assert "Overwriting existing configuration" in result.stdout
+                    assert result.exit_code == 0
+                    assert "Overwriting existing configuration" in result.stdout
 
-                # forceオプション付きで呼び出されることを確認
-                mock_dm_instance.initialize_structure.assert_called_once_with(
-                    force=True
-                )
-                mock_cg_instance.save_config.assert_called_once_with(
-                    {"version": "0.0.2"}, force=True
-                )
+                    # forceオプション付きで呼び出されることを確認
+                    mock_dm_instance.initialize_structure.assert_called_once_with(
+                        force=True
+                    )
+                    mock_cg_instance.save_config.assert_called_once_with(
+                        {"version": "0.0.2"}, force=True
+                    )
 
 
 class TestInitCommandErrorHandling:
@@ -221,58 +248,65 @@ class TestInitCommandErrorHandling:
         """ディレクトリ作成エラーテスト"""
         runner = CliRunner()
 
-        with patch("antipattern_guard.commands.init.DirectoryManager") as mock_dm:
-            mock_dm_instance = Mock()
-            mock_dm_instance.check_exists.return_value = False
-            mock_dm_instance.initialize_structure.side_effect = DirectoryCreationError(
-                "Permission denied: cannot create .antipattern"
-            )
-            mock_dm.return_value = mock_dm_instance
+        with patch("os.environ", {"ANTIPATTERN_VALID_MODELS": "haiku,sonnet,opus"}):
+            with patch("antipattern_guard.commands.init.DirectoryManager") as mock_dm:
+                mock_dm_instance = Mock()
+                mock_dm_instance.check_exists.return_value = False
+                mock_dm_instance.initialize_structure.side_effect = (
+                    DirectoryCreationError(
+                        "Permission denied: cannot create .antipattern"
+                    )
+                )
+                mock_dm.return_value = mock_dm_instance
 
-            result = runner.invoke(app, ["init"])
+                result = runner.invoke(app, ["init"])
 
-            assert result.exit_code == 1
-            assert "ディレクトリ作成エラー" in result.stderr
-            assert "Permission denied" in result.stderr
+                assert result.exit_code == 1
+                assert "ディレクトリ作成エラー" in result.stderr
+                assert "Permission denied" in result.stderr
 
     def test_config_generation_error(self):
         """設定生成エラーテスト"""
         runner = CliRunner()
 
-        with patch("antipattern_guard.commands.init.DirectoryManager") as mock_dm:
-            with patch("antipattern_guard.commands.init.ConfigGenerator") as mock_cg:
-                mock_dm_instance = Mock()
-                mock_dm_instance.check_exists.return_value = False
-                mock_dm.return_value = mock_dm_instance
+        with patch("os.environ", {"ANTIPATTERN_VALID_MODELS": "haiku,sonnet,opus"}):
+            with patch("antipattern_guard.commands.init.DirectoryManager") as mock_dm:
+                with patch(
+                    "antipattern_guard.commands.init.ConfigGenerator"
+                ) as mock_cg:
+                    mock_dm_instance = Mock()
+                    mock_dm_instance.check_exists.return_value = False
+                    mock_dm.return_value = mock_dm_instance
 
-                mock_cg_instance = Mock()
-                mock_cg_instance.generate_config.side_effect = AntipatternGuardError(
-                    "Config generation failed"
-                )
-                mock_cg.return_value = mock_cg_instance
+                    mock_cg_instance = Mock()
+                    mock_cg_instance.generate_config.side_effect = (
+                        AntipatternGuardError("Config generation failed")
+                    )
+                    mock_cg.return_value = mock_cg_instance
 
-                result = runner.invoke(app, ["init"])
+                    result = runner.invoke(app, ["init"])
 
-                assert result.exit_code == 1
-                assert "初期化エラー" in result.stderr
-                assert "Config generation failed" in result.stderr
+                    assert result.exit_code == 1
+                    assert "初期化エラー" in result.stderr
+                    assert "Config generation failed" in result.stderr
 
     def test_unexpected_error_handling(self):
         """予期しないエラーハンドリングテスト"""
         runner = CliRunner()
 
-        with patch("antipattern_guard.commands.init.DirectoryManager") as mock_dm:
-            mock_dm_instance = Mock()
-            mock_dm_instance.check_exists.side_effect = RuntimeError(
-                "Unexpected system error"
-            )
-            mock_dm.return_value = mock_dm_instance
+        with patch("os.environ", {"ANTIPATTERN_VALID_MODELS": "haiku,sonnet,opus"}):
+            with patch("antipattern_guard.commands.init.DirectoryManager") as mock_dm:
+                mock_dm_instance = Mock()
+                mock_dm_instance.check_exists.side_effect = RuntimeError(
+                    "Unexpected system error"
+                )
+                mock_dm.return_value = mock_dm_instance
 
-            result = runner.invoke(app, ["init"])
+                result = runner.invoke(app, ["init"])
 
-            assert result.exit_code == 1
-            assert "予期しないエラー" in result.stderr
-            assert "Unexpected system error" in result.stderr
+                assert result.exit_code == 1
+                assert "予期しないエラー" in result.stderr
+                assert "Unexpected system error" in result.stderr
 
 
 class TestInitCommandFeatureOptions:
@@ -282,17 +316,20 @@ class TestInitCommandFeatureOptions:
         """対話式モードメッセージテスト"""
         runner = CliRunner()
 
-        with patch("antipattern_guard.commands.init.DirectoryManager") as mock_dm:
-            with patch("antipattern_guard.commands.init.ConfigGenerator") as mock_cg:
-                mock_dm_instance = Mock()
-                mock_dm_instance.check_exists.return_value = False
-                mock_dm.return_value = mock_dm_instance
+        with patch("os.environ", {"ANTIPATTERN_VALID_MODELS": "haiku,sonnet,opus"}):
+            with patch("antipattern_guard.commands.init.DirectoryManager") as mock_dm:
+                with patch(
+                    "antipattern_guard.commands.init.ConfigGenerator"
+                ) as mock_cg:
+                    mock_dm_instance = Mock()
+                    mock_dm_instance.check_exists.return_value = False
+                    mock_dm.return_value = mock_dm_instance
 
-                mock_cg_instance = Mock()
-                mock_cg_instance.generate_config.return_value = {}
-                mock_cg.return_value = mock_cg_instance
+                    mock_cg_instance = Mock()
+                    mock_cg_instance.generate_config.return_value = {}
+                    mock_cg.return_value = mock_cg_instance
 
-                result = runner.invoke(app, ["init", "--interactive"])
+                    result = runner.invoke(app, ["init", "--interactive"])
 
                 assert result.exit_code == 0
                 assert "対話式設定モード（現在未実装）" in result.stdout
@@ -301,38 +338,61 @@ class TestInitCommandFeatureOptions:
         """マイグレーションメッセージテスト"""
         runner = CliRunner()
 
-        with patch("antipattern_guard.commands.init.DirectoryManager") as mock_dm:
-            with patch("antipattern_guard.commands.init.ConfigGenerator") as mock_cg:
-                mock_dm_instance = Mock()
-                mock_dm_instance.check_exists.return_value = False
-                mock_dm.return_value = mock_dm_instance
+        with runner.isolated_filesystem():
+            with patch("os.environ", {"ANTIPATTERN_VALID_MODELS": "haiku,sonnet,opus"}):
+                with patch(
+                    "antipattern_guard.commands.init.DirectoryManager"
+                ) as mock_dm:
+                    with patch(
+                        "antipattern_guard.commands.init.ConfigGenerator"
+                    ) as mock_cg:
+                        mock_dm_instance = Mock()
+                        mock_dm_instance.check_exists.return_value = False
+                        mock_dm_instance.base_dir = Path(".antipattern")
+                        mock_dm.return_value = mock_dm_instance
 
-                mock_cg_instance = Mock()
-                mock_cg_instance.generate_config.return_value = {}
-                mock_cg.return_value = mock_cg_instance
+                        mock_cg_instance = Mock()
+                        mock_cg_instance.generate_config.return_value = {}
+                        mock_cg_instance.save_config.return_value = None
+                        # Mock the config_path attribute to have exists() return False
+                        mock_config_path = Mock()
+                        mock_config_path.exists.return_value = False
+                        mock_cg_instance.config_path = mock_config_path
+                        mock_cg.return_value = mock_cg_instance
 
-                old_config_path = "/path/to/old/config"
-                result = runner.invoke(app, ["init", "--migrate-from", old_config_path])
+                        old_config_path = "/path/to/old/config"
+                        result = runner.invoke(
+                            app, ["init", "--migrate-from", old_config_path]
+                        )
 
-                assert result.exit_code == 0
-                assert "マイグレーション機能（現在未実装）" in result.stdout
-                assert old_config_path in result.stdout
+                        if result.exit_code != 0:
+                            print(f"Exit code: {result.exit_code}")
+                            print(f"Output: {result.stdout}")
+                            if hasattr(result, "stderr"):
+                                print(f"Stderr: {result.stderr}")
+
+                        assert result.exit_code == 0
+                        assert "マイグレーション機能（現在未実装）" in result.stdout
+                        assert old_config_path in result.stdout
 
     def test_with_samples_option(self):
         """サンプルルール作成オプションテスト"""
         runner = CliRunner()
 
-        with patch("antipattern_guard.commands.init.DirectoryManager") as mock_dm:
-            with patch("antipattern_guard.commands.init.ConfigGenerator") as mock_cg:
-                mock_dm_instance = Mock()
-                mock_dm_instance.check_exists.return_value = False
-                mock_dm.return_value = mock_dm_instance
+        with patch("os.environ", {"ANTIPATTERN_VALID_MODELS": "haiku,sonnet,opus"}):
+            with patch("antipattern_guard.commands.init.DirectoryManager") as mock_dm:
+                with patch(
+                    "antipattern_guard.commands.init.ConfigGenerator"
+                ) as mock_cg:
+                    mock_dm_instance = Mock()
+                    mock_dm_instance.check_exists.return_value = False
+                    mock_dm.return_value = mock_dm_instance
 
-                mock_cg_instance = Mock()
-                mock_cg_instance.generate_config.return_value = {}
-                mock_cg.return_value = mock_cg_instance
+                    mock_cg_instance = Mock()
+                    mock_cg_instance.generate_config.return_value = {}
+                    mock_cg.return_value = mock_cg_instance
 
-                result = runner.invoke(app, ["init", "--with-samples"])
+                    result = runner.invoke(app, ["init", "--with-samples"])
 
                 assert result.exit_code == 0
                 assert "Creating sample rules" in result.stdout

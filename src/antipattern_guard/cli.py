@@ -100,7 +100,7 @@ def check_command(
         typer.Option(
             "--model",
             "-m",
-            help="使用するClaudeモデル (haiku/sonnet/opus). 省略時はClaude CLIデフォルト",
+            help="使用するClaudeモデル. 省略時はconfig.yamlのデフォルトを使用",
         ),
     ] = None,
     system_prompt: Annotated[
@@ -143,20 +143,20 @@ def check_command(
         ),
     ] = False,
     timeout: Annotated[
-        float,
+        Optional[float],
         typer.Option(
             "--timeout",
             "-t",
-            help="分析タイムアウト（秒）",
+            help="分析タイムアウト（秒）. 省略時はconfig.yamlの設定を使用",
             min=1.0,
             max=3600.0,
         ),
-    ] = 60.0,
+    ] = None,
     max_workers: Annotated[
         Optional[int],
         typer.Option(
             "--max-workers",
-            help="最大並列数（ディレクトリ分析時）",
+            help="最大並列数（ディレクトリ分析時）. 省略時はconfig.yamlの設定を使用",
             min=1,
             max=16,
         ),
@@ -180,6 +180,16 @@ def check_command(
         typer.Option(
             "--exclude",
             help="除外ファイルパターン（例: *test*）",
+        ),
+    ] = None,
+    config_file: Annotated[
+        Optional[Path],
+        typer.Option(
+            "--config",
+            help="設定ファイルパス. デフォルト: .antipattern/config.yaml",
+            exists=True,
+            file_okay=True,
+            dir_okay=False,
         ),
     ] = None,
     debug: Annotated[
@@ -223,10 +233,54 @@ def check_command(
         typer.echo("使用法: antipattern check <path> --rules <rule_file>", err=True)
         raise typer.Exit(1)
 
-    # モデル検証
-    if model and model not in ["haiku", "sonnet", "opus"]:
-        typer.echo(f"❌ エラー: 無効なモデル '{model}'", err=True)
-        typer.echo("有効なモデル: haiku, sonnet, opus", err=True)
+    # config.yamlから設定を読み込み
+    try:
+        from .utils.config import ConfigGenerator
+        from .core.models import ConfigGeneratorSettings
+
+        # 設定ファイルパスを決定
+        if config_file:
+            config_path = config_file
+        else:
+            # デフォルト: カレントディレクトリの .antipattern/config.yaml
+            default_config_path = Path.cwd() / ".antipattern" / "config.yaml"
+            if default_config_path.exists():
+                config_path = default_config_path
+            else:
+                typer.echo(
+                    "❌ エラー: config.yamlが見つかりません。\n"
+                    "以下のいずれかを実行してください:\n"
+                    "  1. antipattern init でプロジェクトを初期化\n"
+                    "  2. --config オプションで設定ファイルを指定",
+                    err=True,
+                )
+                raise typer.Exit(1)
+
+        # 設定読み込み
+        config_settings = ConfigGeneratorSettings(
+            base_dir=config_path.parent, config_file=config_path.name
+        )
+        config_gen = ConfigGenerator(config_settings)
+        project_config = config_gen.load_config()
+
+    except Exception as e:
+        typer.echo(f"❌ 設定ファイル読み込みエラー: {e}", err=True)
+        raise typer.Exit(1)
+
+    # CLIオプションと設定ファイルの値をマージ
+    # CLI引数が指定された場合は優先、未指定時は設定ファイルの値を使用
+    effective_model = model or project_config.models.default
+    effective_timeout = (
+        timeout if timeout is not None else project_config.execution.timeout
+    )
+    effective_max_workers = (
+        max_workers if max_workers is not None else project_config.execution.max_workers
+    )
+
+    # モデル検証（設定ファイルの有効モデルリストでチェック）
+    if effective_model and effective_model not in project_config.models.valid:
+        typer.echo(f"❌ エラー: 無効なモデル '{effective_model}'", err=True)
+        typer.echo(f"有効なモデル: {', '.join(project_config.models.valid)}", err=True)
         raise typer.Exit(1)
 
     # システムプロンプト読み込み
@@ -240,12 +294,15 @@ def check_command(
     # ドライラン
     if dry_run:
         typer.echo("🔍 設定確認 (Dry Run):")
+        typer.echo(f"  設定ファイル: {config_path}")
         typer.echo(f"  分析対象: {path}")
         typer.echo(f"  ルール: {', '.join(str(r) for r in rules)}")
-        typer.echo(f"  モデル: {model or 'Claude CLIデフォルト'}")
-        typer.echo(f"  タイムアウト: {timeout}秒")
+        typer.echo(f"  モデル: {effective_model or 'Claude CLIデフォルト'}")
+        typer.echo(f"  タイムアウト: {effective_timeout}秒")
+        typer.echo(
+            f"  最大並列数: {effective_max_workers or 'なし（単一ファイルのみ）'}"
+        )
         typer.echo(f"  再帰的検索: {recursive}")
-        typer.echo(f"  最大並列数: {max_workers or '自動'}")
         if include:
             typer.echo(f"  含むパターン: {', '.join(include)}")
         if exclude:
@@ -263,12 +320,20 @@ def check_command(
     # 実行開始メッセージ
     typer.echo(f"🔍 分析開始: {path}")
     typer.echo(f"📋 ルール: {', '.join(r.name for r in rules)}")
-    if model:
-        typer.echo(f"🤖 モデル: {model}")
+    if effective_model:
+        typer.echo(f"🤖 モデル: {effective_model}")
 
     # 分析実行
     orchestrator = AnalysisOrchestrator(config)
-    output_manager = OutputManager(config)
+    from .core.models import OutputManagerSettings
+
+    output_settings = OutputManagerSettings(
+        output_dir=Path(".antipattern/results"),
+        output_format="json",
+        verbose=debug,
+        color_enabled=True,
+    )
+    output_manager = OutputManager(output_settings)
     rich_manager = RichOutputManager()
 
     try:
@@ -277,19 +342,30 @@ def check_command(
             result = orchestrator.analyze_file(
                 file_path=path,
                 rules=rules,
-                model=model,
+                model=effective_model,
                 system_prompt=system_prompt,
-                timeout=timeout,
+                timeout=effective_timeout,
             )
         else:
             # ディレクトリ分析
+            # max_workersは必須（設定ファイルまたはCLI引数で指定）
+            if effective_max_workers is None:
+                typer.echo(
+                    "❌ エラー: ディレクトリ分析には最大並列数の指定が必要です。\n"
+                    "以下のいずれかを実行してください:\n"
+                    "  1. --max-workers オプションを指定\n"
+                    "  2. config.yamlでexecution.max_workersを設定",
+                    err=True,
+                )
+                raise typer.Exit(1)
+
             result = orchestrator.analyze_directory(
                 dir_path=path,
                 rules=rules,
-                model=model,
+                model=effective_model,
                 system_prompt=system_prompt,
-                timeout=timeout,
-                max_workers=max_workers,
+                timeout=effective_timeout,
+                max_workers=effective_max_workers,
                 recursive=recursive,
             )
 

@@ -14,6 +14,7 @@ from unittest.mock import patch
 
 import pytest
 
+from antipattern_guard.core.models import PromptManagerSettings
 from antipattern_guard.utils.prompt_manager import PromptManager
 
 
@@ -22,31 +23,38 @@ class TestPromptManagerInitialization:
 
     def test_initialization_default_path(self):
         """デフォルトパスでの初期化テスト"""
-        manager = PromptManager()
+        settings = PromptManagerSettings(prompts_dir=Path(".antipattern/prompts"))
+        manager = PromptManager(settings)
 
         assert manager.prompts_dir == Path(".antipattern/prompts")
-        assert manager._cache == {}
+        assert manager.settings.system_prompt == "system.md"
 
     def test_initialization_custom_path(self):
         """カスタムパスでの初期化テスト"""
         custom_path = Path("/custom/prompts")
-        manager = PromptManager(custom_path)
+        settings = PromptManagerSettings(
+            prompts_dir=custom_path, system_prompt="custom_system.md"
+        )
+        manager = PromptManager(settings)
 
         assert manager.prompts_dir == custom_path
-        assert manager._cache == {}
+        assert manager.settings.system_prompt == "custom_system.md"
 
-    def test_initialization_none_path(self):
-        """Noneパスでの初期化テスト"""
-        manager = PromptManager(None)
+    def test_initialization_pathlib_compatibility(self):
+        """Pathlibオブジェクトの互換性テスト"""
+        settings = PromptManagerSettings(prompts_dir=Path(".antipattern/prompts"))
+        manager = PromptManager(settings)
 
-        assert manager.prompts_dir == Path(".antipattern/prompts")
-        assert manager._cache == {}
+        assert isinstance(manager.prompts_dir, Path)
+        assert isinstance(manager.settings.prompts_dir, Path)
 
     def test_default_prompts_content(self):
         """デフォルトプロンプト内容テスト"""
-        manager = PromptManager()
+        settings = PromptManagerSettings(prompts_dir=Path(".antipattern/prompts"))
+        manager = PromptManager(settings)
 
         # 必須プロンプトタイプの存在確認
+        assert hasattr(manager, "DEFAULT_PROMPTS")
         assert "system" in manager.DEFAULT_PROMPTS
         assert "detection" in manager.DEFAULT_PROMPTS
         assert "compression" in manager.DEFAULT_PROMPTS
@@ -58,7 +66,8 @@ class TestPromptManagerInitialization:
 
     def test_default_prompts_system_content(self):
         """システムプロンプト内容確認テスト"""
-        manager = PromptManager()
+        settings = PromptManagerSettings(prompts_dir=Path(".antipattern/prompts"))
+        manager = PromptManager(settings)
         system_prompt = manager.DEFAULT_PROMPTS["system"]
 
         assert "経験豊富なソフトウェアエンジニア" in system_prompt
@@ -69,7 +78,8 @@ class TestPromptManagerInitialization:
 
     def test_default_prompts_detection_content(self):
         """検出プロンプト内容確認テスト"""
-        manager = PromptManager()
+        settings = PromptManagerSettings(prompts_dir=Path(".antipattern/prompts"))
+        manager = PromptManager(settings)
         detection_prompt = manager.DEFAULT_PROMPTS["detection"]
 
         # 必須変数の存在確認
@@ -84,7 +94,8 @@ class TestPromptManagerInitialization:
 
     def test_default_prompts_compression_content(self):
         """圧縮プロンプト内容確認テスト"""
-        manager = PromptManager()
+        settings = PromptManagerSettings(prompts_dir=Path(".antipattern/prompts"))
+        manager = PromptManager(settings)
         compression_prompt = manager.DEFAULT_PROMPTS["compression"]
 
         assert "{rules}" in compression_prompt
@@ -103,7 +114,8 @@ class TestPromptManagerLoadPrompt:
         with tempfile.TemporaryDirectory() as temp_dir:
             prompts_dir = Path(temp_dir) / "prompts"
             prompts_dir.mkdir()
-            yield PromptManager(prompts_dir)
+            settings = PromptManagerSettings(prompts_dir=prompts_dir)
+            yield PromptManager(settings)
 
     def test_load_prompt_from_default(self, temp_manager):
         """デフォルトプロンプト読み込みテスト"""
@@ -242,7 +254,8 @@ class TestPromptManagerDefaultPrompts:
         """テスト用PromptManagerフィクスチャ"""
         with tempfile.TemporaryDirectory() as temp_dir:
             prompts_dir = Path(temp_dir) / "prompts"
-            yield PromptManager(prompts_dir)  # ディレクトリは作成しない
+            settings = PromptManagerSettings(prompts_dir=prompts_dir)
+            yield PromptManager(settings)  # ディレクトリは作成しない
 
     def test_get_default_prompt_valid_types(self, temp_manager):
         """有効タイプのデフォルトプロンプト取得テスト"""
@@ -280,7 +293,8 @@ class TestPromptManagerCreateDefaultPrompts:
         """テスト用PromptManagerフィクスチャ"""
         with tempfile.TemporaryDirectory() as temp_dir:
             prompts_dir = Path(temp_dir) / "prompts"
-            yield PromptManager(prompts_dir)
+            settings = PromptManagerSettings(prompts_dir=prompts_dir)
+            yield PromptManager(settings)
 
     def test_create_default_prompts_new_directory(self, temp_manager):
         """新規ディレクトリへのデフォルトプロンプト作成テスト"""
@@ -372,7 +386,8 @@ class TestPromptManagerListPrompts:
         """テスト用PromptManagerフィクスチャ"""
         with tempfile.TemporaryDirectory() as temp_dir:
             prompts_dir = Path(temp_dir) / "prompts"
-            yield PromptManager(prompts_dir)
+            settings = PromptManagerSettings(prompts_dir=prompts_dir)
+            yield PromptManager(settings)
 
     def test_list_prompts_no_directory(self, temp_manager):
         """ディレクトリなしプロンプト一覧テスト"""
@@ -478,7 +493,8 @@ class TestPromptManagerCacheManagement:
         """テスト用PromptManagerフィクスチャ"""
         with tempfile.TemporaryDirectory() as temp_dir:
             prompts_dir = Path(temp_dir) / "prompts"
-            yield PromptManager(prompts_dir)
+            settings = PromptManagerSettings(prompts_dir=prompts_dir)
+            yield PromptManager(settings)
 
     def test_clear_cache_empty(self, temp_manager):
         """空キャッシュクリアテスト"""
@@ -543,7 +559,8 @@ class TestPromptManagerIntegration:
         """テスト用PromptManagerフィクスチャ"""
         with tempfile.TemporaryDirectory() as temp_dir:
             prompts_dir = Path(temp_dir) / "prompts"
-            yield PromptManager(prompts_dir)
+            settings = PromptManagerSettings(prompts_dir=prompts_dir)
+            yield PromptManager(settings)
 
     def test_full_workflow_integration(self, temp_manager):
         """完全ワークフロー統合テスト"""

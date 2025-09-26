@@ -10,7 +10,12 @@ from rich.panel import Panel
 from rich.progress import Progress, SpinnerColumn, TextColumn, BarColumn
 from rich.text import Text
 
-from ..core.models import AnalysisResult, FileAnalysisResult
+from ..core.models import (
+    AnalysisResult,
+    FileAnalysisResult,
+    OutputManagerSettings,
+    Violation,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -21,24 +26,21 @@ class OutputManager:
     JSON保存とRich出力の統合管理
     """
 
-    def __init__(self, config: Optional[dict[str, Any]] = None):
+    def __init__(self, settings: OutputManagerSettings):
         """初期化
 
         Args:
-            config: 設定辞書
+            settings: OutputManager設定オブジェクト
         """
-        self.config = config or {}
-        self.base_dir = Path(self.config.get("output_dir", ".antipattern"))
+        self.settings = settings
+        self.output_dir = settings.output_dir
         self._ensure_directories()
 
     def _ensure_directories(self) -> None:
         """必要なディレクトリを作成"""
         directories = [
-            self.base_dir / "results",
-            self.base_dir / "logs",
-            self.base_dir / "prompts",
-            self.base_dir / "cache" / "rules",
-            self.base_dir / "cache" / "analysis",
+            self.output_dir / "results",
+            self.output_dir / "logs",
         ]
         for dir_path in directories:
             dir_path.mkdir(parents=True, exist_ok=True)
@@ -62,20 +64,19 @@ class OutputManager:
         if no_save:
             return None
 
+        # auto_save設定のチェック
+        if output_path is None and not self.settings.auto_save:
+            return None
+
         if output_path:
             # 明示的な出力先指定
             if output_path.is_dir():
                 output_path = self._generate_timestamped_path(output_path)
         else:
             # デフォルト自動保存
-            if self.config.get("auto_save", True):
-                date_dir = (
-                    self.base_dir / "results" / datetime.now().strftime("%Y-%m-%d")
-                )
-                date_dir.mkdir(parents=True, exist_ok=True)
-                output_path = self._generate_timestamped_path(date_dir)
-            else:
-                return None
+            date_dir = self.output_dir / "results" / datetime.now().strftime("%Y-%m-%d")
+            date_dir.mkdir(parents=True, exist_ok=True)
+            output_path = self._generate_timestamped_path(date_dir)
 
         # JSONとして保存
         try:
@@ -107,7 +108,7 @@ class OutputManager:
         Returns:
             Path: 保存先パス
         """
-        date_dir = self.base_dir / "logs" / datetime.now().strftime("%Y-%m-%d")
+        date_dir = self.output_dir / "logs" / datetime.now().strftime("%Y-%m-%d")
         date_dir.mkdir(parents=True, exist_ok=True)
         timestamp = datetime.now().strftime("%H-%M-%S")
         log_path = date_dir / f"{timestamp}_debug.log"
@@ -216,7 +217,7 @@ class RichOutputManager:
         for violation in file_result.violations:
             self._display_violation(violation)
 
-    def _display_violation(self, violation: Any) -> None:
+    def _display_violation(self, violation: Violation) -> None:
         """違反の表示
 
         Args:
@@ -254,16 +255,18 @@ class RichOutputManager:
             result: 分析結果
         """
         summary = result._generate_summary()
+        by_severity = summary.get("by_severity", {})
 
         self.console.print(
             f"\\n📊 Summary: {result.total_violations} violations ", style="bold"
         )
-        self.console.print(
-            f"   ({summary['by_severity']['critical']} critical, "
-            f"{summary['by_severity']['high']} high, "
-            f"{summary['by_severity']['medium']} medium, "
-            f"{summary['by_severity']['low']} low)"
-        )
+        if isinstance(by_severity, dict):
+            self.console.print(
+                f"   ({by_severity.get('critical', 0)} critical, "
+                f"{by_severity.get('high', 0)} high, "
+                f"{by_severity.get('medium', 0)} medium, "
+                f"{by_severity.get('low', 0)} low)"
+            )
 
         # 実行時間とコスト（利用可能な場合）
         self.console.print(f"\\n⏱️  Total time: {result.total_time:.1f}s")
@@ -296,10 +299,16 @@ class RichOutputManager:
         total = info.get("total_files", "?")
         self.console.print(f"   Completed: {completed}/{total} files", style="dim")
 
-        if "failed_files" in info:
+        if "failed_files" in info and isinstance(info["failed_files"], list):
             self.console.print("\\n   Failed files:", style="red")
-            for file_path, error in info["failed_files"][:5]:  # 最初の5つのみ表示
-                self.console.print(f"     • {file_path}: {error[:50]}...", style="dim")
+            failed_files = info["failed_files"][:5]  # 最初の5つのみ表示
+            for item in failed_files:
+                if isinstance(item, (list, tuple)) and len(item) >= 2:
+                    file_path, error = item[0], item[1]
+                    error_str = str(error)[:50] if error else "Unknown error"
+                    self.console.print(
+                        f"     • {file_path}: {error_str}...", style="dim"
+                    )
 
     async def show_progress(self, total_files: int) -> tuple[Any, Any]:
         """進捗バーを表示

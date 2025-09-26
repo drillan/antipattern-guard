@@ -3,11 +3,63 @@
 from datetime import datetime
 from enum import Enum
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple, Any
+from dataclasses import dataclass
 
-from pydantic import BaseModel, Field, field_validator, ValidationInfo
+from pydantic import (
+    BaseModel,
+    Field,
+    field_validator,
+    ConfigDict,
+    field_serializer,
+    ValidationInfo,
+)
 
 from .. import __version__
+
+
+# ========== 新設計: 強い型付け設定クラス ==========
+@dataclass(frozen=True)  # 不変性保証
+class ConfigGeneratorSettings:
+    """ConfigGenerator用の強い型付け設定"""
+
+    base_dir: Path
+    rules_dir: Path = Path(".antipattern/rules")
+    cache_dir: Path = Path(".antipattern/cache")
+    config_file: str = "config.yaml"
+    # Optionalなし、全てデフォルト値付き必須
+
+
+@dataclass(frozen=True)
+class DirectoryManagerSettings:
+    """DirectoryManager用の強い型付け設定"""
+
+    project_root: Path
+    base_dir_name: str = ".antipattern"
+    create_gitignore: bool = True
+    create_samples: bool = False
+    # 全て明示的、曖昧さゼロ
+
+
+@dataclass(frozen=True)
+class OutputManagerSettings:
+    """OutputManager用の強い型付け設定"""
+
+    output_dir: Path
+    output_format: str = "json"  # "json" | "yaml" | "rich"
+    verbose: bool = False
+    color_enabled: bool = True
+    auto_save: bool = True
+
+
+@dataclass(frozen=True)
+class PromptManagerSettings:
+    """PromptManager用の強い型付け設定"""
+
+    prompts_dir: Path
+    system_prompt: str = "system.md"
+    detection_prompt: str = "detection.md"
+    compression_prompt: str = "compression.md"
 
 
 class PromptsConfig(BaseModel):
@@ -62,8 +114,73 @@ class CacheConfig(BaseModel):
     )
 
 
+class ExecutionConfig(BaseModel):
+    """実行設定（必須フィールド、フォールバック禁止）"""
+
+    max_workers: Optional[int] = Field(
+        default=None,
+        ge=1,
+        le=16,
+        description="最大並列ワーカー数（nullの場合は未設定を明示）",
+    )
+    timeout: int = Field(default=60, gt=0, description="タイムアウト（秒）")
+
+    @field_validator("max_workers")
+    @classmethod
+    def validate_max_workers(cls, v: Optional[int]) -> Optional[int]:
+        """必須フィールドの検証（config.yamlでの実際使用時）"""
+        # 初期化時は None を許可、使用時にチェック
+        return v
+
+    def validate_for_execution(self) -> None:
+        """実行時の必須検証"""
+        if self.max_workers is None:
+            raise ValueError(
+                "max_workersは必須設定です。config.yamlで値を設定してください。"
+                "例: execution:\n      max_workers: 4"
+            )
+
+
 class ModelsConfig(BaseModel):
-    """モデル別設定"""
+    """モデル設定（必須フィールド、フォールバック禁止）"""
+
+    valid: List[str] = Field(
+        ...,  # 必須フィールド
+        min_length=1,
+        description="有効なモデルリスト",
+    )
+    default: Optional[str] = Field(
+        None, description="デフォルトモデル（nullの場合はCLIデフォルトを使用）"
+    )
+
+    @field_validator("valid")
+    @classmethod
+    def validate_valid_models(cls, v: List[str]) -> List[str]:
+        """有効なモデルリストの検証"""
+        if not v:
+            raise ValueError(
+                "validは必須設定です。config.yamlで有効なモデルリストを設定してください。"
+                '例: models:\n      valid: ["haiku", "sonnet", "opus"]'
+            )
+        return v
+
+    @field_validator("default")
+    @classmethod
+    def validate_default_model(
+        cls, v: Optional[str], info: ValidationInfo
+    ) -> Optional[str]:
+        """デフォルトモデルが有効リストに含まれるかチェック"""
+        if v is not None:
+            valid_models = info.data.get("valid", [])
+            if v not in valid_models:
+                raise ValueError(
+                    f"デフォルトモデル '{v}' が有効リストに含まれていません: {valid_models}"
+                )
+        return v
+
+
+class LegacyModelsConfig(BaseModel):
+    """旧モデル別設定（後方互換性のため保持）"""
 
     haiku: Dict[str, int] = Field(
         default_factory=lambda: {"timeout": 30, "max_tokens": 1000}
@@ -80,10 +197,20 @@ class ProjectConfig(BaseModel):
     """プロジェクト設定（.antipattern/config.yaml）"""
 
     version: str = Field(default_factory=lambda: __version__, description="バージョン")
+
+    # 新統合設計：必須設定フィールド
+    execution: ExecutionConfig = Field(
+        default_factory=lambda: ExecutionConfig(), description="実行設定（必須）"
+    )
+    models: ModelsConfig = Field(
+        ...,  # 必須フィールド
+        description="モデル設定（必須）",
+    )
+
+    # 従来フィールド（後方互換性と任意設定）
     model: Optional[str] = Field(
         None,
-        pattern="^(haiku|sonnet|opus)$",
-        description="Claudeモデル（省略時はCLIデフォルト）",
+        description="レガシー：個別モデル指定（非推奨、models.defaultを使用推奨）",
     )
     prompts: Optional[PromptsConfig] = Field(None, description="プロンプト設定")
     rules: RulesConfig = Field(default_factory=RulesConfig, description="ルール設定")
@@ -91,7 +218,9 @@ class ProjectConfig(BaseModel):
     cache: CacheConfig = Field(
         default_factory=CacheConfig, description="キャッシュ設定"
     )
-    models: Optional[ModelsConfig] = Field(None, description="モデル別設定")
+    legacy_models: Optional[LegacyModelsConfig] = Field(
+        None, description="旧モデル別設定（後方互換性）"
+    )
 
     def to_yaml_dict(self, with_prompts: bool = False) -> Dict[str, Any]:
         """YAML出力用辞書変換"""
@@ -182,9 +311,7 @@ class Violation(BaseModel):
         """メッセージの正規化"""
         return v.strip() if v else ""
 
-    class Config:
-        # フィールドエイリアス対応（LLMの応答揺れに対応）
-        populate_by_name = True  # Pydantic v2でもサポートされている
+    model_config = ConfigDict(populate_by_name=True)
 
 
 class AnalysisFailureReport(BaseModel):
@@ -352,9 +479,11 @@ class FileAnalysisResult(BaseModel):
         None, description="Claude実行詳細"
     )
 
-    class Config:
-        # Path型のJSON対応
-        json_encoders = {Path: str}
+    model_config = ConfigDict()
+
+    @field_serializer("file_path")
+    def serialize_path(self, value: Path) -> str:
+        return str(value)
 
 
 class AnalysisResult(BaseModel):
@@ -422,9 +551,11 @@ class AnalysisResult(BaseModel):
             "by_severity": by_severity,
         }
 
-    class Config:
-        # 自動JSON出力対応
-        json_encoders = {datetime: lambda v: v.isoformat(), Path: str}
+    model_config = ConfigDict()
+
+    @field_serializer("timestamp")
+    def serialize_datetime(self, value: datetime) -> str:
+        return value.isoformat()
 
 
 class CacheEntry(BaseModel):
@@ -443,8 +574,13 @@ class CacheEntry(BaseModel):
     file_size: int = Field(ge=0, description="ファイルサイズ（バイト）")
     rules_size: int = Field(ge=0, description="ルールサイズ（バイト）")
 
-    class Config:
-        json_encoders = {datetime: lambda v: v.isoformat(), Path: str}
+    model_config = ConfigDict()
+
+    @field_serializer("created_at", "accessed_at", mode="wrap")
+    def serialize_datetime(
+        self, value: datetime, handler: Any, info: Any
+    ) -> Optional[str]:
+        return value.isoformat() if value else None
 
 
 class CacheStatistics(BaseModel):
@@ -470,5 +606,8 @@ class CacheStatistics(BaseModel):
         """ディスク使用量（MB）"""
         return self.total_size_bytes / (1024 * 1024)
 
-    class Config:
-        json_encoders = {datetime: lambda v: v.isoformat() if v else None}
+    model_config = ConfigDict()
+
+    @field_serializer("oldest_entry", "newest_entry", "last_cleanup", mode="wrap")
+    def serialize_datetime(self, value: datetime, handler: object, info: object) -> str:
+        return value.isoformat() if value else ""

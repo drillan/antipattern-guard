@@ -19,6 +19,7 @@ from antipattern_guard.core.exceptions import (
     FileWriteError,
     GitignoreUpdateError,
 )
+from antipattern_guard.core.models import DirectoryManagerSettings
 from antipattern_guard.utils.directory import DirectoryManager
 
 
@@ -34,7 +35,8 @@ class TestDirectoryManagerInitialization:
                 patch.object(Path, "exists", return_value=True),
                 patch.object(Path, "is_dir", return_value=True),
             ):
-                manager = DirectoryManager()
+                settings = DirectoryManagerSettings(project_root=Path("/test/project"))
+                manager = DirectoryManager(settings)
 
                 assert manager.project_root == Path("/test/project")
                 assert manager.base_dir == Path("/test/project") / ".antipattern"
@@ -44,7 +46,8 @@ class TestDirectoryManagerInitialization:
         with tempfile.TemporaryDirectory() as temp_dir:
             project_root = Path(temp_dir)
 
-            manager = DirectoryManager(project_root)
+            settings = DirectoryManagerSettings(project_root=project_root)
+            manager = DirectoryManager(settings)
 
             assert manager.project_root == project_root
             assert manager.base_dir == project_root / ".antipattern"
@@ -53,8 +56,9 @@ class TestDirectoryManagerInitialization:
         """存在しないプロジェクトルートでの初期化エラーテスト"""
         nonexistent_path = Path("/nonexistent/path")
 
+        settings = DirectoryManagerSettings(project_root=nonexistent_path)
         with pytest.raises(DirectoryCreationError) as exc_info:
-            DirectoryManager(nonexistent_path)
+            DirectoryManager(settings)
 
         assert "プロジェクトルートが存在しません" in str(exc_info.value)
         assert str(nonexistent_path) in str(exc_info.value)
@@ -64,8 +68,9 @@ class TestDirectoryManagerInitialization:
         with tempfile.NamedTemporaryFile() as temp_file:
             file_path = Path(temp_file.name)
 
+            settings = DirectoryManagerSettings(project_root=file_path)
             with pytest.raises(DirectoryCreationError) as exc_info:
-                DirectoryManager(file_path)
+                DirectoryManager(settings)
 
             assert "プロジェクトルートがディレクトリではありません" in str(
                 exc_info.value
@@ -77,7 +82,8 @@ class TestDirectoryManagerInitialization:
         with tempfile.TemporaryDirectory() as temp_dir:
             project_root = Path(temp_dir)
 
-            manager = DirectoryManager(project_root)
+            settings = DirectoryManagerSettings(project_root=project_root)
+            manager = DirectoryManager(settings)
 
             assert isinstance(manager.project_root, Path)
             assert isinstance(manager.base_dir, Path)
@@ -91,7 +97,8 @@ class TestDirectoryManagerStructureInitialization:
         """テスト用DirectoryManagerフィクスチャ"""
         with tempfile.TemporaryDirectory() as temp_dir:
             project_root = Path(temp_dir)
-            yield DirectoryManager(project_root)
+            settings = DirectoryManagerSettings(project_root=project_root)
+            yield DirectoryManager(settings)
 
     def test_initialize_structure_new_directory(self, temp_manager):
         """新規ディレクトリ構造初期化テスト"""
@@ -188,7 +195,8 @@ class TestDirectoryManagerGitignoreUpdate:
         """テスト用DirectoryManagerフィクスチャ"""
         with tempfile.TemporaryDirectory() as temp_dir:
             project_root = Path(temp_dir)
-            yield DirectoryManager(project_root)
+            settings = DirectoryManagerSettings(project_root=project_root)
+            yield DirectoryManager(settings)
 
     def test_update_gitignore_new_file(self, temp_manager):
         """新規.gitignoreファイル更新テスト"""
@@ -286,7 +294,8 @@ class TestDirectoryManagerSampleRulesCreation:
         """テスト用DirectoryManagerフィクスチャ"""
         with tempfile.TemporaryDirectory() as temp_dir:
             project_root = Path(temp_dir)
-            manager = DirectoryManager(project_root)
+            settings = DirectoryManagerSettings(project_root=project_root)
+            manager = DirectoryManager(settings)
             manager.initialize_structure()  # ディレクトリ構造作成
             yield manager
 
@@ -363,7 +372,8 @@ class TestDirectoryManagerPromptTemplatesCreation:
         """テスト用DirectoryManagerフィクスチャ"""
         with tempfile.TemporaryDirectory() as temp_dir:
             project_root = Path(temp_dir)
-            manager = DirectoryManager(project_root)
+            settings = DirectoryManagerSettings(project_root=project_root)
+            manager = DirectoryManager(settings)
             manager.initialize_structure()  # ディレクトリ構造作成
             yield manager
 
@@ -473,7 +483,8 @@ class TestDirectoryManagerUtilityMethods:
         """テスト用DirectoryManagerフィクスチャ"""
         with tempfile.TemporaryDirectory() as temp_dir:
             project_root = Path(temp_dir)
-            yield DirectoryManager(project_root)
+            settings = DirectoryManagerSettings(project_root=project_root)
+            yield DirectoryManager(settings)
 
     def test_check_exists_false_when_not_exists(self, temp_manager):
         """ディレクトリ未存在時のcheck_existsテスト"""
@@ -537,7 +548,8 @@ class TestDirectoryManagerIntegration:
         """テスト用DirectoryManagerフィクスチャ"""
         with tempfile.TemporaryDirectory() as temp_dir:
             project_root = Path(temp_dir)
-            yield DirectoryManager(project_root)
+            settings = DirectoryManagerSettings(project_root=project_root)
+            yield DirectoryManager(settings)
 
     def test_full_initialization_workflow(self, temp_manager):
         """全初期化ワークフローテスト"""
@@ -640,14 +652,16 @@ class TestDirectoryManagerErrorHandling:
 
     def test_initialization_error_propagation(self):
         """初期化エラーの適切な伝播テスト"""
+        settings = DirectoryManagerSettings(project_root=Path("/nonexistent"))
         with pytest.raises(DirectoryCreationError):
-            DirectoryManager(Path("/nonexistent"))
+            DirectoryManager(settings)
 
     def test_structure_initialization_error_propagation(self):
         """構造初期化エラーの適切な伝播テスト"""
         with tempfile.TemporaryDirectory() as temp_dir:
             project_root = Path(temp_dir)
-            manager = DirectoryManager(project_root)
+            settings = DirectoryManagerSettings(project_root=project_root)
+            manager = DirectoryManager(settings)
 
             # 既存ディレクトリ作成
             manager.base_dir.mkdir()
@@ -659,7 +673,8 @@ class TestDirectoryManagerErrorHandling:
         """.gitignore更新エラーの適切な伝播テスト"""
         with tempfile.TemporaryDirectory() as temp_dir:
             project_root = Path(temp_dir)
-            manager = DirectoryManager(project_root)
+            settings = DirectoryManagerSettings(project_root=project_root)
+            manager = DirectoryManager(settings)
 
             with patch(
                 "antipattern_guard.utils.directory.Path.write_text"
@@ -673,7 +688,8 @@ class TestDirectoryManagerErrorHandling:
         """サンプルルール作成エラーの適切な伝播テスト"""
         with tempfile.TemporaryDirectory() as temp_dir:
             project_root = Path(temp_dir)
-            manager = DirectoryManager(project_root)
+            settings = DirectoryManagerSettings(project_root=project_root)
+            manager = DirectoryManager(settings)
             manager.initialize_structure()
 
             with patch(
@@ -688,7 +704,8 @@ class TestDirectoryManagerErrorHandling:
         """プロンプトテンプレート作成エラーの適切な伝播テスト"""
         with tempfile.TemporaryDirectory() as temp_dir:
             project_root = Path(temp_dir)
-            manager = DirectoryManager(project_root)
+            settings = DirectoryManagerSettings(project_root=project_root)
+            manager = DirectoryManager(settings)
             manager.initialize_structure()
 
             with patch(

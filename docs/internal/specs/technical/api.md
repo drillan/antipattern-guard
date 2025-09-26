@@ -237,155 +237,6 @@ antipattern init --force
 ✅ Initialization complete! Run 'antipattern check --help' to get started.
 ```
 
-### 3. `cache` - キャッシュ管理コマンド
-
-**概要**: 分析結果キャッシュの管理
-
-**使用法**:
-```bash
-antipattern cache [SUBCOMMAND] [OPTIONS]
-```
-
-#### サブコマンド
-
-##### `cache stats` - キャッシュ統計表示
-
-```bash
-antipattern cache stats [OPTIONS]
-```
-
-**オプション**:
-
-| オプション | 型 | デフォルト | 説明 |
-|-----------|---|-----------|------|
-| `--json` | bool | False | JSON形式で統計出力 |
-
-**出力例**:
-```json
-{
-  "cache_dir": "/home/user/.antipattern/cache",
-  "total_entries": 1250,
-  "total_size": "45.2 MB",
-  "hit_rate": 0.87,
-  "oldest_entry": "2025-09-20T10:30:00Z",
-  "newest_entry": "2025-09-25T11:45:00Z"
-}
-```
-
-##### `cache clear` - キャッシュクリア
-
-```bash
-antipattern cache clear [OPTIONS]
-```
-
-**オプション**:
-
-| オプション | 型 | デフォルト | 説明 |
-|-----------|---|-----------|------|
-| `--all` | bool | False | 全キャッシュクリア |
-| `--older-than` | str | None | 指定期間より古いものをクリア |
-| `--confirm` / `--no-confirm` | bool | True | 確認プロンプト表示 |
-
-**使用例**:
-```bash
-# 7日前より古いキャッシュをクリア
-antipattern cache clear --older-than 7d
-
-# 全キャッシュをクリア（確認なし）
-antipattern cache clear --all --no-confirm
-```
-
-##### `cache prune` - キャッシュ最適化
-
-```bash
-antipattern cache prune [OPTIONS]
-```
-
-**オプション**:
-
-| オプション | 型 | デフォルト | 説明 |
-|-----------|---|-----------|------|
-| `--max-size` | str | `"1GB"` | 最大キャッシュサイズ |
-| `--max-age` | str | `"30d"` | 最大保持期間 |
-
-### 3. `config` - 設定管理コマンド
-
-**概要**: 設定ファイルの管理
-
-**使用法**:
-```bash
-antipattern config [SUBCOMMAND] [OPTIONS]
-```
-
-#### サブコマンド
-
-##### `config show` - 現在の設定表示
-
-```bash
-antipattern config show [OPTIONS]
-```
-
-**オプション**:
-
-| オプション | 型 | デフォルト | 説明 |
-|-----------|---|-----------|------|
-| `--json` | bool | False | JSON形式で出力 |
-| `--effective` | bool | False | 実効設定（全優先度適用後）を表示 |
-
-##### `config edit` - 設定編集
-
-```bash
-antipattern config edit [OPTIONS]
-```
-
-**オプション**:
-
-| オプション | 型 | デフォルト | 説明 |
-|-----------|---|-----------|------|
-| `--editor` | str | `$EDITOR` | エディタ指定 |
-| `--global` | bool | False | グローバル設定を編集 |
-
-### 4. `rules` - ルール管理コマンド
-
-**概要**: アンチパターンルールの管理
-
-**使用法**:
-```bash
-antipattern rules [SUBCOMMAND] [OPTIONS]
-```
-
-#### サブコマンド
-
-##### `rules validate` - ルール検証
-
-```bash
-antipattern rules validate [OPTIONS] RULE_FILES...
-```
-
-**引数**:
-
-| 引数 | 型 | 必須 | 説明 |
-|-----|---|------|------|
-| `RULE_FILES` | List[Path] | ✓ | 検証対象ルールファイル |
-
-**オプション**:
-
-| オプション | 型 | デフォルト | 説明 |
-|-----------|---|-----------|------|
-| `--strict` | bool | False | 厳密モードで検証 |
-
-##### `rules compress` - ルール圧縮テスト
-
-```bash
-antipattern rules compress [OPTIONS] RULE_FILES...
-```
-
-**オプション**:
-
-| オプション | 型 | デフォルト | 説明 |
-|-----------|---|-----------|------|
-| `--output` / `-o` | Path | None | 圧縮結果出力ファイル |
-| `--stats` | bool | False | 圧縮統計表示 |
 
 ## 型定義とバリデーション
 
@@ -446,7 +297,7 @@ def parse_duration(value: str) -> int:
 
 ```json
 {
-  "version": "1.0.0",
+  "version": "0.0.2",
   "timestamp": "2025-09-25T11:45:00Z",
   "analysis": {
     "file_path": "src/main.py",
@@ -496,7 +347,7 @@ def parse_duration(value: str) -> int:
 
 ```json
 {
-  "version": "1.0.0",
+  "version": "0.0.2",
   "timestamp": "2025-09-25T11:45:00Z",
   "analysis": {
     "total_files": 25,

@@ -21,7 +21,7 @@ apg [GLOBAL_OPTIONS] COMMAND [COMMAND_OPTIONS] [ARGUMENTS]
 |-----------|--------|----|-----------|----|
 | `--version` | - | - | - | バージョン情報を表示して終了 |
 | `--help` | `-h` | - | - | ヘルプメッセージを表示 |
-| `--config` | - | Path | `~/.antipattern/config.yaml` | 設定ファイルのパス |
+| `--config` | - | Path | `.antipattern/config.yaml` | 設定ファイルのパス |
 | `--verbose` | `-v` | bool | False | 詳細ログ出力 |
 | `--quiet` | `-q` | bool | False | 最小出力モード |
 | `--debug` | - | bool | False | デバッグモード |
@@ -36,7 +36,19 @@ antipattern --version
 antipattern --verbose check src/ --rules .antipattern/rules/*.md
 
 # カスタム設定ファイル使用
-antipattern --config custom-config.yaml check src/ --rules .antipattern/rules/*.md
+antipattern check src/ --rules .antipattern/rules/*.md --config custom-config.yaml
+
+# 設定確認（統合設計）
+antipattern check src/ --rules .antipattern/rules/*.md --dry-run
+# 出力例:
+# 🔍 設定確認 (Dry Run):
+#   設定ファイル: /project/.antipattern/config.yaml
+#   分析対象: src/
+#   ルール: .antipattern/rules/dry_violation.md
+#   モデル: sonnet
+#   タイムアウト: 60秒
+#   最大並列数: 4
+#   再帰的検索: True
 ```
 
 ## 🔍 check - ファイル分析コマンド
@@ -124,7 +136,7 @@ antipattern check src/ --rules .antipattern/rules/*.md --output report-$(date +%
 
 | オプション | 短縮形 | 型 | デフォルト | 説明 |
 |-----------|--------|----|-----------|----|
-| `--model` | `-m` | str | None | Claudeモデル（haiku/sonnet/opus） |
+| `--model` | `-m` | str | config.yaml | Claudeモデル（haiku/sonnet/opus）. 省略時はconfig.yamlのデフォルトを使用 |
 | `--system-prompt` | - | str | None | システムプロンプト |
 | `--system-prompt-file` | - | Path | None | システムプロンプトファイル |
 | `--template` | - | str | `"default"` | プロンプトテンプレート |
@@ -149,8 +161,8 @@ antipattern check src/ --rules .antipattern/rules/*.md --template security-focus
 
 | オプション | 短縮形 | 型 | デフォルト | 説明 |
 |-----------|--------|----|-----------|----|
-| `--timeout` | `-t` | float | 60.0 | 分析タイムアウト（秒） |
-| `--max-workers` | - | int | CPU数 | 最大並列数 |
+| `--timeout` | `-t` | float | config.yaml | 分析タイムアウト（秒）. 省略時はconfig.yamlの設定を使用 |
+| `--max-workers` | - | int | config.yaml | 最大並列数. 省略時はconfig.yamlの設定を使用 |
 | `--cache` / `--no-cache` | - | bool | True | キャッシュ使用制御 |
 | `--memory-limit` | - | str | `"1GB"` | メモリ使用制限 |
 
@@ -203,6 +215,8 @@ antipattern init [OPTIONS]
 | `--with-prompts` | - | bool | False | デフォルトプロンプトファイル生成 |
 | `--force` | `-f` | bool | False | 既存設定を上書き |
 | `--migrate-from` | - | Path | None | 既存設定からマイグレーション |
+| `--max-workers` | - | int | 4 | 最大並列ワーカー数 |
+| `--valid-models` | - | str | None | 有効なモデルリスト（カンマ区切り） |
 | `--model` | - | str | None | デフォルトモデル設定 |
 | `--no-gitignore` | - | bool | False | .gitignore更新をスキップ |
 
@@ -244,271 +258,6 @@ antipattern init --migrate-from ../old-project/.antipattern/
 └── logs/                # ログ（自動生成）
 ```
 
-## 💾 cache - キャッシュ管理コマンド
-
-**分析結果キャッシュの管理と最適化**
-
-### サブコマンド構造
-
-```bash
-antipattern cache SUBCOMMAND [OPTIONS]
-```
-
-### cache stats - キャッシュ統計表示
-
-```bash
-antipattern cache stats [OPTIONS]
-```
-
-#### オプション
-
-| オプション | 短縮形 | 型 | デフォルト | 説明 |
-|-----------|--------|----|-----------|----|
-| `--json` | - | bool | False | JSON形式で統計出力 |
-| `--detailed` | - | bool | False | 詳細統計表示 |
-
-#### 使用例
-
-```bash
-# 基本統計
-antipattern cache stats
-
-# JSON形式で出力
-antipattern cache stats --json
-
-# 詳細統計
-antipattern cache stats --detailed
-```
-
-#### 出力例
-
-```
-📊 Cache Statistics
-├── Total entries: 1,250
-├── Total size: 45.2 MB
-├── Hit rate: 87%
-├── Oldest entry: 2025-09-20 10:30:00
-└── Newest entry: 2025-09-25 11:45:00
-
-📁 By type:
-├── Rule compression: 850 entries (32.1 MB)
-└── Analysis results: 400 entries (13.1 MB)
-```
-
-### cache clear - キャッシュクリア
-
-```bash
-antipattern cache clear [OPTIONS]
-```
-
-#### オプション
-
-| オプション | 短縮形 | 型 | デフォルト | 説明 |
-|-----------|--------|----|-----------|----|
-| `--all` | - | bool | False | 全キャッシュクリア |
-| `--older-than` | - | str | None | 指定期間より古いキャッシュをクリア |
-| `--type` | - | str | None | 特定タイプのキャッシュクリア |
-| `--confirm` / `--no-confirm` | - | bool | True | 確認プロンプト表示制御 |
-
-#### 使用例
-
-```bash
-# 7日前より古いキャッシュをクリア
-antipattern cache clear --older-than 7d
-
-# 1時間前より古いキャッシュをクリア
-antipattern cache clear --older-than 1h
-
-# 全キャッシュクリア（確認あり）
-antipattern cache clear --all
-
-# 全キャッシュクリア（確認なし）
-antipattern cache clear --all --no-confirm
-
-# 分析結果キャッシュのみクリア
-antipattern cache clear --type analysis
-```
-
-### cache prune - キャッシュ最適化
-
-```bash
-antipattern cache prune [OPTIONS]
-```
-
-#### オプション
-
-| オプション | 短縮形 | 型 | デフォルト | 説明 |
-|-----------|--------|----|-----------|----|
-| `--max-size` | - | str | `"1GB"` | 最大キャッシュサイズ |
-| `--max-age` | - | str | `"30d"` | 最大保持期間 |
-| `--min-hit-count` | - | int | 1 | 最小ヒット回数 |
-
-#### 使用例
-
-```bash
-# サイズベースの最適化
-antipattern cache prune --max-size 500MB
-
-# 時間ベースの最適化
-antipattern cache prune --max-age 7d
-
-# ヒット回数ベースの最適化
-antipattern cache prune --min-hit-count 3
-```
-
-## ⚙️ config - 設定管理コマンド
-
-**設定ファイルの表示、編集、検証**
-
-### サブコマンド構造
-
-```bash
-antipattern config SUBCOMMAND [OPTIONS]
-```
-
-### config show - 現在の設定表示
-
-```bash
-antipattern config show [OPTIONS]
-```
-
-#### オプション
-
-| オプション | 短縮形 | 型 | デフォルト | 説明 |
-|-----------|--------|----|-----------|----|
-| `--json` | - | bool | False | JSON形式で出力 |
-| `--effective` | - | bool | False | 実効設定（全優先度適用後）を表示 |
-| `--sources` | - | bool | False | 設定ソースを表示 |
-
-#### 使用例
-
-```bash
-# 現在の設定表示
-antipattern config show
-
-# 実効設定（優先度適用後）
-antipattern config show --effective
-
-# JSON形式で出力
-antipattern config show --json
-
-# 設定ソース情報付き
-antipattern config show --sources
-```
-
-### config edit - 設定編集
-
-```bash
-antipattern config edit [OPTIONS]
-```
-
-#### オプション
-
-| オプション | 短縮形 | 型 | デフォルト | 説明 |
-|-----------|--------|----|-----------|----|
-| `--editor` | - | str | `$EDITOR` | 使用するエディタ |
-| `--global` | - | bool | False | グローバル設定を編集 |
-
-#### 使用例
-
-```bash
-# プロジェクト設定を編集
-antipattern config edit
-
-# グローバル設定を編集
-antipattern config edit --global
-
-# 特定エディタで編集
-antipattern config edit --editor vim
-```
-
-### config validate - 設定検証
-
-```bash
-antipattern config validate [CONFIG_FILE]
-```
-
-#### 使用例
-
-```bash
-# 現在の設定を検証
-antipattern config validate
-
-# 特定の設定ファイルを検証
-antipattern config validate custom-config.yaml
-```
-
-## 📏 rules - ルール管理コマンド
-
-**アンチパターンルールの検証、圧縮テスト**
-
-### サブコマンド構造
-
-```bash
-antipattern rules SUBCOMMAND [OPTIONS] [RULE_FILES...]
-```
-
-### rules validate - ルール検証
-
-```bash
-antipattern rules validate [OPTIONS] RULE_FILES...
-```
-
-#### 引数
-
-| 引数 | 型 | 必須 | 説明 |
-|-----|----|------|-----|
-| `RULE_FILES` | List[Path] | ✓ | 検証対象ルールファイル |
-
-#### オプション
-
-| オプション | 短縮形 | 型 | デフォルト | 説明 |
-|-----------|--------|----|-----------|----|
-| `--strict` | - | bool | False | 厳密モードで検証 |
-| `--format` | - | str | `"auto"` | ルール形式（auto/markdown/yaml） |
-
-#### 使用例
-
-```bash
-# 単一ルールファイル検証
-antipattern rules validate .antipattern/rules/security.md
-
-# 複数ルールファイル検証
-antipattern rules validate .antipattern/rules/*.md
-
-# 厳密モードで検証
-antipattern rules validate --strict .antipattern/rules/*.md
-```
-
-### rules compress - ルール圧縮テスト
-
-```bash
-antipattern rules compress [OPTIONS] RULE_FILES...
-```
-
-#### オプション
-
-| オプション | 短縮形 | 型 | デフォルト | 説明 |
-|-----------|--------|----|-----------|----|
-| `--output` | `-o` | Path | None | 圧縮結果出力ファイル |
-| `--stats` | - | bool | False | 圧縮統計表示 |
-| `--preview` | - | bool | False | 圧縮結果プレビュー |
-
-#### 使用例
-
-```bash
-# ルール圧縮テスト
-antipattern rules compress .antipattern/rules/*.md
-
-# 統計付きで実行
-antipattern rules compress --stats .antipattern/rules/*.md
-
-# 圧縮結果を保存
-antipattern rules compress --output compressed-rules.md .antipattern/rules/*.md
-
-# 圧縮結果をプレビュー
-antipattern rules compress --preview .antipattern/rules/*.md
-```
 
 ## 🔄 終了コードとエラーハンドリング
 

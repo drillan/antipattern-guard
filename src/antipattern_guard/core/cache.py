@@ -154,6 +154,7 @@ class AnalysisCache:
                 pass
             self._stats.miss_count += 1
             await self._save_statistics()
+            # 破損したキャッシュファイルの場合はNoneを返す（キャッシュミスとして扱う）
             return None
 
     async def save_result(
@@ -329,9 +330,13 @@ class AnalysisCache:
             CacheStatistics: 統計情報
         """
         if not self.stats_file.exists():
+            # 統計ファイルが存在しない場合は初期値を返す
             return CacheStatistics(
                 total_entries=0,
                 total_size_bytes=0,
+                hit_count=0,
+                miss_count=0,
+                expired_count=0,
                 oldest_entry=None,
                 newest_entry=None,
                 last_cleanup=None,
@@ -339,15 +344,12 @@ class AnalysisCache:
 
         try:
             stats_data = json.loads(self.stats_file.read_text(encoding="utf-8"))
-            return CacheStatistics.parse_obj(stats_data)
+            return CacheStatistics.model_validate(stats_data)
         except Exception as e:
-            logger.warning(f"Failed to load cache statistics: {e}")
-            return CacheStatistics(
-                total_entries=0,
-                total_size_bytes=0,
-                oldest_entry=None,
-                newest_entry=None,
-                last_cleanup=None,
+            # 統計ファイルの読み込み失敗時もエラーを発生させる
+            raise AnalysisError(
+                f"キャッシュ統計ファイルの読み込みに失敗しました: {self.stats_file}. "
+                f"エラー詳細: {e}"
             )
 
     async def _save_statistics(self) -> None:

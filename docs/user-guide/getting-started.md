@@ -50,28 +50,44 @@ uv add antipattern-guard
 プロジェクトにAntipattern Guard設定を初期化します：
 
 ```bash
+# 統合設計での推奨初期化（v0.0.2+）
+uv run antipattern init --with-samples --max-workers 4 --model sonnet
+
 # 基本初期化
 uv run antipattern init
 
-# サンプルルール付きで初期化（推奨）
+# サンプルルール付きで初期化
 uv run antipattern init --with-samples
 
+# プロンプトファイル付きで初期化
+uv run antipattern init --with-samples --with-prompts
+
 # 出力例
+📁 Creating .antipattern directory structure...
 ✅ Created .antipattern directory structure
 ✅ Generated config.yaml with default settings
+📝 Creating sample rules...
 ✅ Created sample rules in .antipattern/rules/
+📝 Updating .gitignore...
 ✅ Added .antipattern to .gitignore
-✅ Initialization complete!
+
+✅ Initialization complete! Run 'antipattern check --help' to get started.
 ```
 
 生成される構造：
 
 ```
 .antipattern/
-├── config.yaml              # 基本設定
+├── config.yaml              # 統合設定ファイル（execution, models, rules, output, cache）
 ├── rules/                   # アンチパターンルール
-│   └── sample-rules.md     # サンプルルール
+│   └── dry_violation.md    # サンプルルール（DRY原則違反検出）
+├── prompts/                 # プロンプトファイル（--with-prompts時）
+│   ├── system.md           # システムプロンプト
+│   ├── detection.md        # 検出プロンプト
+│   └── compression.md      # 圧縮プロンプト
 ├── cache/                  # キャッシュ（自動生成）
+│   ├── analysis/           # 分析結果キャッシュ
+│   └── rules/              # ルールキャッシュ
 ├── results/                # 結果保存先（自動生成）
 └── logs/                   # ログ（自動生成）
 ```
@@ -111,11 +127,17 @@ def fetch_from_db(user_id):
 準備ができたら、初回分析を実行します：
 
 ```bash
-# 単一ファイル分析
-uv run antipattern check sample.py --rules .antipattern/rules/*.md
+# 設定確認（統合設計）- 実際の分析前に推奨
+uv run antipattern check sample.py --rules .antipattern/rules/dry_violation.md --dry-run
 
-# ディレクトリ全体を分析
-uv run antipattern check src/ --rules .antipattern/rules/*.md --recursive
+# 単一ファイル分析
+uv run antipattern check sample.py --rules .antipattern/rules/dry_violation.md
+
+# ディレクトリ全体を分析（config.yamlの設定を使用）
+uv run antipattern check src/ --rules .antipattern/rules/dry_violation.md --recursive
+
+# モデルを指定（config.yamlのデフォルトを上書き）
+uv run antipattern check sample.py --rules .antipattern/rules/dry_violation.md --model haiku
 ```
 
 ### 分析結果の例
@@ -155,14 +177,19 @@ uv run antipattern check src/ --rules .antipattern/rules/*.md --recursive
 
 ```bash
 # 保存されたJSONファイルを確認
+ls .antipattern/results/
 cat .antipattern/results/$(date +%Y-%m-%d)/$(ls .antipattern/results/$(date +%Y-%m-%d) | head -1)
+
+# 統合設計: 設定ファイルで出力先を制御
+# config.yaml の output.default_dir 設定を確認
+grep -A 5 "output:" .antipattern/config.yaml
 ```
 
 JSON形式：
 
 ```json
 {
-  "version": "1.0.0",
+  "version": "0.0.2",
   "timestamp": "2025-09-25T14:30:00Z",
   "analysis": {
     "file_path": "sample.py",
@@ -187,34 +214,66 @@ JSON形式：
 }
 ```
 
-## 🎛️ 基本的なカスタマイズ
+## 🎛️ 基本的なカスタマイズ（統合設計 v0.0.2+）
+
+**統合設計の特徴**:
+- 全設定は `.antipattern/config.yaml` で一元管理
+- CLI引数は設定ファイルの値を上書き可能
+- 環境変数への依存は完全廃止
+
+生成された `config.yaml` の例：
+```yaml
+version: "0.0.2"
+
+# 実行設定（必須）
+execution:
+  max_workers: 4  # 最大並列ワーカー数
+  timeout: 60     # タイムアウト（秒）
+
+# モデル設定（必須）
+models:
+  valid: ['haiku', 'sonnet', 'opus']
+  default: sonnet  # デフォルトモデル
+
+# ルール・出力・キャッシュ設定...
+```
 
 ### モデルの選択
 
 用途に応じてClaudeモデルを選択できます：
 
 ```bash
-# 高速・低コスト（推奨：初回試用時）
-uv run antipattern check sample.py --rules .antipattern/rules/*.md --model haiku
+# 統合設計: モデルは config.yaml で設定し、CLIで上書き可能
 
-# バランス型（推奨：通常使用）
-uv run antipattern check sample.py --rules .antipattern/rules/*.md --model sonnet
+# config.yamlのデフォルトモデルを使用
+uv run antipattern check sample.py --rules .antipattern/rules/dry_violation.md
 
-# 高精度・高コスト
-uv run antipattern check sample.py --rules .antipattern/rules/*.md --model opus
+# 高速・低コスト（CLIで上書き）
+uv run antipattern check sample.py --rules .antipattern/rules/dry_violation.md --model haiku
+
+# 高精度・高コスト（CLIで上書き）
+uv run antipattern check sample.py --rules .antipattern/rules/dry_violation.md --model opus
+
+# config.yamlのモデル設定を確認
+grep -A 5 "models:" .antipattern/config.yaml
 ```
 
 ### 出力形式の制御
 
 ```bash
+# 統合設計: 出力制御は config.yaml と CLI オプションで管理
+
 # JSON保存のみ（CI/CD用）
-uv run antipattern check sample.py --rules .antipattern/rules/*.md --json-only
+uv run antipattern check sample.py --rules .antipattern/rules/dry_violation.md --json-only
 
 # Rich表示のみ（ファイル保存なし）
-uv run antipattern check sample.py --rules .antipattern/rules/*.md --no-save
+uv run antipattern check sample.py --rules .antipattern/rules/dry_violation.md --no-save
 
 # カスタム出力ファイル
-uv run antipattern check sample.py --rules .antipattern/rules/*.md --output my-report.json
+uv run antipattern check sample.py --rules .antipattern/rules/dry_violation.md --output my-report.json
+
+# config.yamlの出力設定を確認
+grep -A 5 "output:" .antipattern/config.yaml
 ```
 
 ## ✅ 次のステップ

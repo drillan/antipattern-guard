@@ -2,13 +2,14 @@
 
 import logging
 from pathlib import Path
-from typing import Any, List, Optional
+from typing import List
 
 from ..core.exceptions import (
     DirectoryCreationError,
     FileWriteError,
     GitignoreUpdateError,
 )
+from ..core.models import DirectoryManagerSettings
 
 logger = logging.getLogger(__name__)
 
@@ -16,18 +17,18 @@ logger = logging.getLogger(__name__)
 class DirectoryManager:
     """プロジェクトディレクトリ管理"""
 
-    def __init__(self, config: Optional[dict[str, Any]] = None):
+    def __init__(self, settings: DirectoryManagerSettings):
         """初期化
 
         Args:
-            config: 設定辞書
+            settings: 強い型付け設定オブジェクト
 
         Raises:
             DirectoryCreationError: ディレクトリ検証失敗
         """
-        self.config = config or {}
-        self.project_root = Path(self.config.get("project_root", Path.cwd()))
-        self.base_dir = self.project_root / ".antipattern"
+        self.settings = settings
+        self.project_root = settings.project_root
+        self.base_dir = settings.project_root / settings.base_dir_name
 
         # プロジェクトルートの存在確認（Fail Fast）
         if not self.project_root.exists():

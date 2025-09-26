@@ -50,7 +50,6 @@ def integrated_setup(tmp_path):
 
     orchestrator = AnalysisOrchestrator(config)
     file_handler = orchestrator.file_handler  # 作成されたfile_handlerを取得
-    cache = orchestrator.cache  # 作成されたcacheを取得
 
     return orchestrator, file_handler, project_root, [test_file1, test_file2]
 
@@ -359,9 +358,10 @@ class TestCLIOrchestratorIntegration:
         test_file = test_files[0]
 
         # 出力ディレクトリ設定（統一アーキテクチャ）
-        output_manager = OutputManager(
-            {"output_dir": str(tmp_path), "auto_save": True, "debug": False}
-        )
+        from antipattern_guard.core.models import OutputManagerSettings
+
+        output_settings = OutputManagerSettings(output_dir=tmp_path, verbose=False)
+        output_manager = OutputManager(output_settings)
 
         # ClaudeInterfaceをmockして実際のAPI呼び出しを回避
         with patch(
@@ -420,11 +420,17 @@ class TestUtilsIntegration:
     def test_directory_config_integration(self, tmp_path):
         """DirectoryManagerとConfigGeneratorの統合をテスト"""
         # DirectoryManagerの初期化
-        directory_manager = DirectoryManager({"project_root": str(tmp_path)})
+        from antipattern_guard.core.models import DirectoryManagerSettings
+
+        directory_settings = DirectoryManagerSettings(project_root=tmp_path)
+        directory_manager = DirectoryManager(directory_settings)
         directory_manager.initialize_structure()
 
         # ConfigGeneratorの初期化
-        config_generator = ConfigGenerator({"base_dir": str(tmp_path / ".antipattern")})
+        from antipattern_guard.core.models import ConfigGeneratorSettings
+
+        config_settings = ConfigGeneratorSettings(base_dir=tmp_path / ".antipattern")
+        config_generator = ConfigGenerator(config_settings)
 
         # 設定生成と保存
         _ = {
@@ -450,13 +456,19 @@ class TestUtilsIntegration:
     def test_directory_prompt_manager_integration(self, tmp_path):
         """DirectoryManagerとPromptManagerの統合をテスト"""
         # DirectoryManagerでプロジェクト構造を作成
-        directory_manager = DirectoryManager({"project_root": str(tmp_path)})
+        from antipattern_guard.core.models import DirectoryManagerSettings
+
+        directory_settings = DirectoryManagerSettings(project_root=tmp_path)
+        directory_manager = DirectoryManager(directory_settings)
         directory_manager.initialize_structure()
 
         # PromptManagerの初期化
-        prompt_manager = PromptManager(
-            {"prompts_dir": str(tmp_path / ".antipattern" / "prompts")}
+        from antipattern_guard.core.models import PromptManagerSettings
+
+        prompt_settings = PromptManagerSettings(
+            prompts_dir=tmp_path / ".antipattern" / "prompts"
         )
+        prompt_manager = PromptManager(prompt_settings)
         prompt_manager.create_default_prompts()
 
         # プロンプトのロードとテスト
@@ -479,15 +491,19 @@ class TestUtilsIntegration:
     def test_output_prompt_manager_integration(self, tmp_path):
         """OutputManagerとPromptManagerの統合をテスト"""
         # PromptManagerの初期化
-        prompt_manager = PromptManager(
-            {"prompts_dir": str(tmp_path / ".antipattern" / "prompts")}
+        from antipattern_guard.core.models import PromptManagerSettings
+
+        prompt_settings = PromptManagerSettings(
+            prompts_dir=tmp_path / ".antipattern" / "prompts"
         )
+        prompt_manager = PromptManager(prompt_settings)
         prompt_manager.create_default_prompts()
 
         # OutputManagerの初期化（統一アーキテクチャ）
-        output_manager = OutputManager(
-            {"output_dir": str(tmp_path), "auto_save": True, "debug": True}
-        )
+        from antipattern_guard.core.models import OutputManagerSettings
+
+        output_settings = OutputManagerSettings(output_dir=tmp_path, verbose=True)
+        output_manager = OutputManager(output_settings)
 
         # プロンプトをロード
         detection_prompt = prompt_manager.load_prompt(
@@ -593,9 +609,12 @@ Test rule for end-to-end integration
         }
         orchestrator = AnalysisOrchestrator(config)
 
-        output_manager = OutputManager(
-            {"output_dir": str(tmp_path / "output"), "auto_save": True, "debug": False}
+        from antipattern_guard.core.models import OutputManagerSettings
+
+        output_settings = OutputManagerSettings(
+            output_dir=tmp_path / "output", verbose=False
         )
+        output_manager = OutputManager(output_settings)
 
         # ClaudeInterfaceをmockして実際のAPI呼び出しを回避
         with patch(

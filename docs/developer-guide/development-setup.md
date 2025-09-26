@@ -470,6 +470,53 @@ uv run mypy src/
 uv run ruff check .
 ```
 
+## 6. 環境変数の設定
+
+Antipattern Guard は、フォールバック禁止原則に従い、必要な設定を環境変数から明示的に取得します。
+
+### 必須環境変数
+
+```bash
+# バージョン情報（開発環境で必須）
+export ANTIPATTERN_VERSION=0.0.2
+
+# 有効なモデルのリスト（カンマ区切り）
+export ANTIPATTERN_VALID_MODELS=haiku,sonnet,opus
+
+# ワーカー数設定（ディレクトリ分析時に必須）
+export ANTIPATTERN_MAX_WORKERS=4
+```
+
+### 環境変数ファイルの利用
+
+プロジェクトルートには `.env.example` が用意されています：
+
+```bash
+# .env.example を .env にコピー
+cp .env.example .env
+
+# .env ファイルを編集して適切な値を設定
+nano .env
+
+# 環境変数を読み込む
+source .env
+```
+
+### 環境変数管理システム
+
+`src/antipattern_guard/utils/env_manager.py` で環境変数の一元管理を行っています：
+
+```python
+from antipattern_guard.utils.env_manager import EnvironmentManager
+
+# 必須環境変数の取得
+version = EnvironmentManager.get_required("ANTIPATTERN_VERSION")
+models = EnvironmentManager.get_required_list("ANTIPATTERN_VALID_MODELS")
+workers = EnvironmentManager.get_required_int("ANTIPATTERN_MAX_WORKERS")
+```
+
+**重要**: すべての環境変数は明示的に設定する必要があります。デフォルト値へのフォールバックは一切行いません。
+
 ---
 
 **🛠️ 開発環境構築完了！**

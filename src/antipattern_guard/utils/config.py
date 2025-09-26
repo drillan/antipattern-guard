@@ -1,13 +1,12 @@
 """設定ファイル生成（YAML形式・コメント付き）"""
 
 import logging
-from pathlib import Path
-from typing import Any, Optional
+from typing import Optional, List
 
 import yaml
 
 from ..core.exceptions import ConfigurationError, FileWriteError
-from ..core.models import ProjectConfig
+from ..core.models import ProjectConfig, ConfigGeneratorSettings
 
 logger = logging.getLogger(__name__)
 
@@ -15,35 +14,45 @@ logger = logging.getLogger(__name__)
 class ConfigGenerator:
     """設定ファイル生成"""
 
-    def __init__(self, config: Optional[dict[str, Any]] = None):
+    def __init__(self, settings: ConfigGeneratorSettings):
         """初期化
 
         Args:
-            config: 設定辞書
+            settings: 強い型付け設定オブジェクト
 
         Raises:
             ConfigurationError: ディレクトリ検証失敗
         """
-        self.config = config or {}
-        self.base_dir = Path(self.config.get("base_dir", ".antipattern"))
-        self.config_path = self.base_dir / "config.yaml"
+        self.settings = settings
+        self.base_dir = settings.base_dir
+        self.config_path = settings.base_dir / settings.config_file
 
         # ディレクトリ存在確認
         if not self.base_dir.exists():
             raise ConfigurationError(f"基底ディレクトリが存在しません: {self.base_dir}")
 
     def generate_config(
-        self, model: Optional[str] = None, with_prompts: bool = False
+        self,
+        model: str = "",
+        with_prompts: bool = False,
+        max_workers: int = 4,
+        valid_models: Optional[List[str]] = None,
     ) -> ProjectConfig:
-        """設定オブジェクトを生成
+        """完全な設定オブジェクトを生成（統合設計）
 
         Args:
-            model: デフォルトモデル設定（None推奨）
+            model: デフォルトモデル設定
             with_prompts: プロンプト設定を含める
+            max_workers: 最大並列ワーカー数
+            valid_models: 有効なモデルリスト
 
         Returns:
             ProjectConfig: 生成された設定オブジェクト
         """
+        # デフォルト値設定
+        if valid_models is None:
+            valid_models = ["haiku", "sonnet", "opus"]
+
         # プロンプト設定の準備
         prompts_config = None
         if with_prompts:
@@ -51,7 +60,25 @@ class ConfigGenerator:
 
             prompts_config = PromptsConfig()
 
-        config = ProjectConfig(model=model, prompts=prompts_config, models=None)
+        # 必須設定の構築
+        from ..core.models import ExecutionConfig, ModelsConfig
+
+        # 実行設定（必須フィールド）
+        execution_config = ExecutionConfig(max_workers=max_workers, timeout=60)
+
+        # モデル設定（必須フィールド）
+        models_config = ModelsConfig(
+            valid=valid_models, default=model if model else None
+        )
+
+        # ProjectConfig作成（新統合設計）
+        config = ProjectConfig(
+            execution=execution_config,
+            models=models_config,
+            model=model if model else None,  # レガシー互換性
+            prompts=prompts_config,
+            legacy_models=None,  # 旧設定は含めない
+        )
 
         return config
 
@@ -81,7 +108,7 @@ class ConfigGenerator:
             raise FileWriteError(f"設定ファイル保存失敗: {e}") from e
 
     def _generate_yaml_with_comments(self, config: ProjectConfig) -> str:
-        """コメント付きYAMLを生成
+        """コメント付きYAMLを生成（新統合設計）
 
         Args:
             config: 設定オブジェクト
@@ -91,23 +118,32 @@ class ConfigGenerator:
         """
         lines = [f'version: "{config.version}"', ""]
 
-        # model設定（省略推奨）
-        if config.model:
-            lines.extend(
-                [
-                    "# 明示的にモデルを指定（通常は省略推奨）",
-                    f"model: {config.model}",
-                    "",
-                ]
+        # 実行設定（必須）
+        lines.extend(
+            [
+                "# 実行設定（必須）",
+                "execution:",
+                f"  max_workers: {config.execution.max_workers}  # 最大並列ワーカー数",
+                f"  timeout: {config.execution.timeout}          # タイムアウト（秒）",
+                "",
+            ]
+        )
+
+        # モデル設定（必須）
+        lines.extend(
+            [
+                "# モデル設定（必須）",
+                "models:",
+                f"  valid: {config.models.valid}  # 有効なモデルリスト",
+            ]
+        )
+        if config.models.default:
+            lines.append(
+                f"  default: {config.models.default}        # デフォルトモデル"
             )
         else:
-            lines.extend(
-                [
-                    "# model設定なし = Claude CLIのデフォルト値を使用（推奨）",
-                    "# model: sonnet  # 明示的に指定したい場合のみ記載（haiku/sonnet/opus）",
-                    "",
-                ]
-            )
+            lines.append("  default: null                    # CLIデフォルトを使用")
+        lines.append("")
 
         # プロンプト設定
         if config.prompts:
@@ -161,54 +197,68 @@ class ConfigGenerator:
             ]
         )
 
-        # モデル別設定（オプション）
-        if config.models:
+        # レガシーモデル別設定（後方互換性、オプション）
+        if config.legacy_models:
             lines.extend(
                 [
-                    "# モデル別設定（オプション）",
-                    "models:",
+                    "# 旧モデル別設定（後方互換性）",
+                    "legacy_models:",
                     "  haiku:",
-                    f"    timeout: {config.models.haiku['timeout']}",
-                    f"    max_tokens: {config.models.haiku['max_tokens']}",
+                    f"    timeout: {config.legacy_models.haiku['timeout']}",
+                    f"    max_tokens: {config.legacy_models.haiku['max_tokens']}",
                     "  sonnet:",
-                    f"    timeout: {config.models.sonnet['timeout']}",
-                    f"    max_tokens: {config.models.sonnet['max_tokens']}",
+                    f"    timeout: {config.legacy_models.sonnet['timeout']}",
+                    f"    max_tokens: {config.legacy_models.sonnet['max_tokens']}",
                     "  opus:",
-                    f"    timeout: {config.models.opus['timeout']}",
-                    f"    max_tokens: {config.models.opus['max_tokens']}",
+                    f"    timeout: {config.legacy_models.opus['timeout']}",
+                    f"    max_tokens: {config.legacy_models.opus['max_tokens']}",
+                    "",
                 ]
             )
 
         return "\n".join(lines)
 
-    def load_config(self) -> Optional[ProjectConfig]:
+    def load_config(self) -> ProjectConfig:
         """設定ファイルを読み込み
 
         Returns:
-            設定オブジェクト（ファイルが存在しない場合None）
+            設定オブジェクト
 
         Raises:
-            ConfigurationError: 設定ファイル解析失敗
+            ConfigurationError: 設定ファイル不在または解析失敗
         """
         if not self.config_path.exists():
-            return None
+            raise ConfigurationError(f"設定ファイルが存在しません: {self.config_path}")
 
         try:
             yaml_content = self.config_path.read_text(encoding="utf-8")
             data = yaml.safe_load(yaml_content)
 
             if not data:
-                return ProjectConfig(model=None, prompts=None, models=None)
+                raise ConfigurationError(
+                    "空の設定ファイルです。新しいスキーマでは必須フィールドが必要です。"
+                )
 
-            # None値を持つ非必須フィールドの処理
+            # 必須フィールドの検証
+            if "execution" not in data:
+                raise ConfigurationError(
+                    "execution設定が必須です。config.yamlを確認してください。"
+                )
+            if "models" not in data:
+                raise ConfigurationError(
+                    "models設定が必須です。config.yamlを確認してください。"
+                )
+
+            # オプションフィールドのデフォルト設定
             if "model" not in data:
                 data["model"] = None
             if "prompts" not in data:
                 data["prompts"] = None
-            if "models" not in data:
-                data["models"] = None
+            if "legacy_models" not in data:
+                data["legacy_models"] = None
 
+            # 新しいスキーマでのProjectConfig作成
             return ProjectConfig(**data)
 
-        except (yaml.YAMLError, ValueError) as e:
+        except (yaml.YAMLError, ValueError, OSError, IOError) as e:
             raise ConfigurationError(f"設定ファイル解析失敗: {e}") from e
